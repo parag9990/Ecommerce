@@ -1,0 +1,65 @@
+"""Switch the local Compose project between focused workflows."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+MODES = {
+    "seller": ["seller-dashboard", "user-app", "cms-service", "search-service", "session-service"],
+    "buyer": ["user-app", "search-service", "session-service"],
+    "cms": ["seller-dashboard", "user-app", "cms-service", "product-service", "session-service"],
+    "analytics": ["session-analytics-dashboard", "session-service"],
+    "checkout": ["user-app", "order-service", "wishlist-service", "cms-service", "search-service", "session-service", "recommendation-service"],
+    "admin": ["superadmin-panel", "superadmin-service"],
+}
+COMPOSE = ["docker", "compose", "-f", "docker-compose.yml", "-f", "compose.modes.yml"]
+
+
+def compose(*args, capture=False):
+    result = subprocess.run(COMPOSE + list(args), cwd=ROOT, check=True,
+                            stdout=subprocess.PIPE if capture else None, text=True)
+    return result.stdout
+
+
+def dependencies(services, roots):
+    selected = set()
+    pending = list(roots)
+    while pending:
+        name = pending.pop()
+        if name not in selected:
+            selected.add(name)
+            pending.extend(services[name].get("depends_on", {}))
+    return selected
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=[*MODES, "stop"])
+    parser.add_argument("--plan", action="store_true", help="show selected services before starting Docker")
+    args = parser.parse_args()
+    roots = MODES.get(args.mode, [])
+    services = json.loads(compose("--profile", "*", "config", "--format", "json", capture=True))["services"]
+    selected = dependencies(services, roots)
+    print("Selected:", ", ".join(sorted(selected)) or "none", flush=True)
+    if args.plan:
+        return
+    os.environ["MODE_READY_SERVICES"] = ",".join(sorted(
+        name.removesuffix("-service") for name in selected if name.endswith("-service")
+    ))
+    running = set(compose("--profile", "*", "ps", "--status", "running", "--services", capture=True).splitlines())
+    extra = sorted(running - selected)
+    if extra:
+        compose("--profile", "*", "stop", *extra)
+    if roots:
+        compose("up", "-d", "--build", "--wait", "--wait-timeout", "600", *roots)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except FileNotFoundError:
+        raise SystemExit("Install Docker Desktop or Docker Engine with Compose v2.24.4 or later.")
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit(exc.returncode)

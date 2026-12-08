@@ -90,13 +90,21 @@ type HTTPHealthTarget struct {
 }
 
 type ReadinessChecker struct {
+	services    []Downstream
 	grpc        *Clients
 	httpClient  *http.Client
 	httpTargets map[Downstream]HTTPHealthTarget
 }
 
 func NewReadinessCheckerFromConfig(cfg config.Config, grpcClients *Clients) *ReadinessChecker {
-	return &ReadinessChecker{
+	selected := serviceOrder
+	if len(cfg.ReadyServices) > 0 {
+		selected = make([]Downstream, 0, len(cfg.ReadyServices))
+		for _, name := range cfg.ReadyServices {
+			selected = append(selected, Downstream(name))
+		}
+	}
+	return &ReadinessChecker{services: selected,
 		grpc:       grpcClients,
 		httpClient: &http.Client{},
 		httpTargets: map[Downstream]HTTPHealthTarget{
@@ -118,8 +126,18 @@ func (c *ReadinessChecker) Check(ctx context.Context) HealthReport {
 		return (*Clients)(nil).Check(ctx)
 	}
 
-	grpcReport := c.grpc.checkServices(ctx, grpcReadinessServices)
-	for _, service := range serviceOrder {
+	services := c.services
+	if len(services) == 0 {
+		services = serviceOrder
+	}
+	var rpc []Downstream
+	for _, service := range services {
+		if _, http := c.httpTargets[service]; !http {
+			rpc = append(rpc, service)
+		}
+	}
+	grpcReport := c.grpc.checkServices(ctx, rpc)
+	for _, service := range services {
 		if target, ok := c.httpTargets[service]; ok {
 			report[service] = checkHTTPHealth(ctx, service, target, c.httpClient)
 			continue
@@ -141,9 +159,8 @@ func (r HealthReport) Ready() bool {
 	if len(r) == 0 {
 		return false
 	}
-	for _, service := range serviceOrder {
-		health, ok := r[service]
-		if !ok || health.Status != HealthStatusServing {
+	for _, health := range r {
+		if health.Status != HealthStatusServing {
 			return false
 		}
 	}

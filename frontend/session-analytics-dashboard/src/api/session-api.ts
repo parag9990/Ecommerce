@@ -349,6 +349,8 @@ export type ActiveSessionBreakdownItem = {
 };
 
 export type ActiveSessionsRequest = {
+  page?: number;
+  status?: "active" | "all";
   from?: string;
   to?: string;
   q?: string;
@@ -359,6 +361,7 @@ export type ActiveSessionsRequest = {
 };
 
 export type ActiveSessionsResponse = {
+  hasNext?: boolean;
   activeUsers: number;
   activeSessions: number;
   eventsPerMinute: number;
@@ -657,7 +660,8 @@ export async function getActiveSessions(
   validateActiveSessionsRequest(request);
 
   const params = new URLSearchParams();
-  params.set("status", "active");
+  if (request.status !== "all") params.set("status", "active");
+  params.set("page", String(request.page ?? 1));
   appendQueryParam(params, "from", request.from);
   appendQueryParam(params, "to", request.to);
   appendQueryParam(params, "q", request.q?.trim());
@@ -2369,6 +2373,7 @@ function parseActiveSessionsResponse(payload: unknown): ActiveSessionsResponse {
     new Date().toISOString();
 
   return {
+    hasNext: payload.has_next === true,
     activeUsers:
       readOptionalFiniteNumber(payload, ["activeUsers", "active_users"]) ??
       countUniqueActors(sessions),

@@ -1,13 +1,15 @@
 import { useCallback } from 'react';
 
+import { useSessionStore } from '../../../stores/session-store';
 import { trackSessionEvent } from '../api/session-events.grpc';
 
 function currentPageUrl(): string {
-  return `${window.location.pathname}${window.location.search}`;
+  return window.location.pathname;
 }
 
 export function useTrackEvent() {
   return useCallback((eventName: string, metadata?: Record<string, unknown>) => {
+    useSessionStore.getState().touchSession();
     void trackSessionEvent({
       eventName,
       metadata,

@@ -32,7 +32,7 @@ export function ActiveSessionsTable({
     <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-panel">
       <div className="flex flex-col gap-1 border-b border-zinc-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-sm font-semibold text-zinc-950">
-          Live active sessions
+          Sessions
         </h2>
         <span className="text-xs text-zinc-500">{sessions.length} shown</span>
       </div>

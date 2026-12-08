@@ -1,0 +1,11 @@
+# Partial local stacks select their own downstream services.
+services:
+  api-gateway:
+    environment:
+      GATEWAY_READY_SERVICES: "${MODE_READY_SERVICES:-}"
+    depends_on: !override
+      auth-service: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  product-service:
+    depends_on:
+      kafka: {condition: service_healthy}

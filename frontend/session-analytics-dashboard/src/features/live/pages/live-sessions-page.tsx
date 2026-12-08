@@ -13,6 +13,9 @@ import { LiveSessionFilters } from "../components/live-session-filters";
 import { useActiveSessions } from "../hooks/use-active-sessions";
 
 export function LiveSessionsPage() {
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<"active" | "all">("active");
+  const [historyDays, setHistoryDays] = useState(7);
   const [query, setQuery] = useState("");
   const [deviceType, setDeviceType] = useState<ActiveSessionDeviceType | "all">(
     "all"
@@ -27,9 +30,12 @@ export function LiveSessionsPage() {
       deviceType,
       entryPage: entryPage.trim() || undefined,
       limit: 50,
+      page,
+      status,
+      ...(status === "all" ? { from: new Date(Date.now() - historyDays * 86400000).toISOString() } : {}),
       q: query.trim() || undefined
     }),
-    [country, deviceType, entryPage, query]
+    [country, deviceType, entryPage, query, page, status, historyDays]
   );
 
   const activeSessionsQuery = useActiveSessions({ autoRefresh, request });
@@ -43,7 +49,7 @@ export function LiveSessionsPage() {
             Live traffic
           </p>
           <h1 className="mt-1 text-2xl font-semibold text-zinc-950">
-            Active sessions
+            {status === "active" ? "Active sessions" : "Session history"}
           </h1>
         </div>
         <p className="text-sm text-zinc-500">
@@ -60,18 +66,33 @@ export function LiveSessionsPage() {
           isRefreshing={activeSessionsQuery.isFetching}
           query={query}
           onAutoRefreshChange={setAutoRefresh}
-          onCountryChange={setCountry}
-          onDeviceTypeChange={setDeviceType}
-          onEntryPageChange={setEntryPage}
-          onQueryChange={setQuery}
+          onCountryChange={(value) => { setPage(1); setCountry(value); }}
+          onDeviceTypeChange={(value) => { setPage(1); setDeviceType(value); }}
+          onEntryPageChange={(value) => { setPage(1); setEntryPage(value); }}
+          onQueryChange={(value) => { setPage(1); setQuery(value); }}
           onRefresh={() => void activeSessionsQuery.refetch()}
         />
 
-        <ActiveSessionSummary
+        <label>Sessions <select value={status} onChange={(event) => {
+          setStatus(event.target.value === "all" ? "all" : "active");
+          setPage(1);
+        }}>
+          <option value="active">Active only</option>
+          <option value="all">All statuses</option>
+        </select></label>
+        {status === "all" && <label>History range <select value={historyDays} onChange={(event) => {
+          setHistoryDays(Number(event.target.value));
+          setPage(1);
+        }}>
+          <option value={1}>Last 24 hours</option>
+          <option value={7}>Last 7 days</option>
+          <option value={30}>Last 30 days</option>
+        </select></label>}
+        {status === "active" && <ActiveSessionSummary
           data={data}
           isFetching={activeSessionsQuery.isFetching}
           isLoading={activeSessionsQuery.isPending}
-        />
+        />}
 
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <ActiveSessionsTable
@@ -87,6 +108,11 @@ export function LiveSessionsPage() {
             <EntryPagesPanel pages={data?.entryPageBreakdown ?? []} />
           </aside>
         </div>
+        <nav aria-label="Session pages" className="flex items-center gap-4">
+          <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <span>Page {page}</span>
+          <button disabled={!data?.hasNext} onClick={() => setPage(page + 1)}>Next</button>
+        </nav>
       </div>
     </div>
   );

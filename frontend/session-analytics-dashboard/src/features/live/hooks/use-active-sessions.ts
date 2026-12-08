@@ -28,6 +28,8 @@ export function useActiveSessions({
       request.deviceType ?? "all",
       request.country ?? "",
       request.entryPage ?? "",
+      request.page ?? 1,
+      request.status ?? "active",
       request.limit ?? 50
     ],
     refetchInterval: autoRefresh ? 15 * 1000 : false,

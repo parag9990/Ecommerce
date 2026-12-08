@@ -394,6 +394,16 @@ describe("session analytics api", () => {
     expect(init.credentials).toBe("include");
   });
 
+  it("requests the next history page across session statuses", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ ...activeSessionsResponse(), has_next: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await getActiveSessions({ page: 2, status: "all" });
+    expect(response.hasNext).toBe(true);
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain("page=2");
+    expect(url).not.toContain("status=active");
+  });
+
   it("rejects invalid active session limits before calling fetch", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

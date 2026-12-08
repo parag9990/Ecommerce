@@ -55,6 +55,7 @@ type GRPCWebConfig struct {
 }
 
 type Config struct {
+	ReadyServices     []string
 	ServiceName       string
 	Environment       string
 	HTTPAddress       string
@@ -298,6 +299,7 @@ func Load(ctx context.Context) (Config, error) {
 	observabilityConfig.UserHashSalt = getenv("OBSERVABILITY_HASH_SALT", "")
 
 	cfg := Config{
+		ReadyServices:                   getCSV("GATEWAY_READY_SERVICES", nil),
 		ServiceName:                     serviceName,
 		Environment:                     environment,
 		HTTPAddress:                     getenv("HTTP_ADDR", ":8080"),

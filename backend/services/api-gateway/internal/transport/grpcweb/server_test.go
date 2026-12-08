@@ -1,9 +1,13 @@
 package grpcweb
 
 import (
+	"bytes"
 	"context"
+	"ecommerce/api-gateway/internal/clients"
+	"google.golang.org/grpc"
 	"io"
 	"log/slog"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -37,5 +41,58 @@ func TestNewServerRejectsPolicyWithUnavailableDownstream(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "unavailable downstream") {
 		t.Fatalf("expected unavailable downstream error, got %v", err)
+	}
+}
+
+func TestBrowserRequestReachesDownstream(t *testing.T) {
+	const method = "/ecommerce.session.v1.SessionService/IngestEvent"
+	const origin = "http://localhost:3000"
+	conn, cleanup := startRawServer(t, func(_ any, stream grpc.ServerStream) error {
+		message := &rawMessage{}
+		if err := stream.RecvMsg(message); err != nil {
+			return err
+		}
+		return stream.SendMsg(message)
+	})
+	defer cleanup()
+	server, err := NewServer(context.Background(), ServerOptions{
+		Config:      config.GRPCWebConfig{Address: "127.0.0.1:0", MaxReceiveMsgBytes: 1024, MaxSendMsgBytes: 1024},
+		Policies:    staticPolicyCatalog{policy: domain.GRPCWebMethodPolicy{FullMethod: method, Downstream: "session", AuthMode: domain.GRPCWebAuthPublic, Timeout: time.Second}},
+		Connections: testConnections{clients.DownstreamSession: conn}, AllowedOrigins: []string{origin}, Logger: slog.Default(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	go server.Serve()
+	defer server.Shutdown(context.Background())
+	url := "http://" + server.Address() + method
+	pre, _ := http.NewRequest(http.MethodOptions, url, nil)
+	pre.Header.Set("Origin", origin)
+	pre.Header.Set("Access-Control-Request-Method", "POST")
+	pre.Header.Set("Access-Control-Request-Headers", "content-type,x-grpc-web,x-request-id,x-session-id")
+	client := &http.Client{Timeout: 5 * time.Second}
+	response, err := client.Do(pre)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.Header.Get("Access-Control-Allow-Origin") != origin || response.Header.Get("Access-Control-Allow-Credentials") != "true" {
+		t.Fatalf("invalid preflight: %v", response.Header)
+	}
+	frame := []byte{0, 0, 0, 0, 2, 8, 1}
+	req, _ := http.NewRequest(http.MethodPost, url, bytes.NewReader(frame))
+	req.Header.Set("Content-Type", "application/grpc-web+proto")
+	req.Header.Set("Origin", origin)
+	res, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.StatusCode != 200 || !bytes.HasPrefix(body, frame) || !strings.Contains(strings.ToLower(string(body)), "grpc-status: 0") {
+		t.Fatalf("unexpected grpc-web reply: %d %q", res.StatusCode, body)
 	}
 }

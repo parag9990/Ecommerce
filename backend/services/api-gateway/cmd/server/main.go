@@ -128,14 +128,15 @@ func run() error {
 			}
 		}
 		grpcWebServer, err = grpcwebtransport.NewServer(ctx, grpcwebtransport.ServerOptions{
-			Config:        cfg.GRPCWeb,
-			ServiceName:   cfg.ServiceName,
-			Observability: observabilityConfig,
-			Policies:      policyCatalog,
-			Connections:   grpcClients,
-			TokenVerifier: tokenVerifier,
-			Logger:        log,
-			Metrics:       metrics,
+			Config:         cfg.GRPCWeb,
+			AllowedOrigins: cfg.CORS.AllowedOrigins,
+			ServiceName:    cfg.ServiceName,
+			Observability:  observabilityConfig,
+			Policies:       policyCatalog,
+			Connections:    grpcClients,
+			TokenVerifier:  tokenVerifier,
+			Logger:         log,
+			Metrics:        metrics,
 		})
 		if err != nil {
 			return fmt.Errorf("initialize grpc-web facade: %w", err)

@@ -6,6 +6,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
+	"slices"
+	"time"
+
+	web "github.com/improbable-eng/grpc-web/go/grpcweb"
 
 	"ecommerce/api-gateway/internal/clients"
 	"ecommerce/api-gateway/internal/config"
@@ -16,18 +21,20 @@ import (
 )
 
 type ServerOptions struct {
-	Config        config.GRPCWebConfig
-	ServiceName   string
-	Observability observability.Config
-	Policies      usecase.GRPCWebPolicyCatalog
-	Connections   ConnectionProvider
-	TokenVerifier TokenVerifier
-	Logger        *slog.Logger
-	Metrics       *observability.Metrics
-	Listener      net.Listener
+	AllowedOrigins []string
+	Config         config.GRPCWebConfig
+	ServiceName    string
+	Observability  observability.Config
+	Policies       usecase.GRPCWebPolicyCatalog
+	Connections    ConnectionProvider
+	TokenVerifier  TokenVerifier
+	Logger         *slog.Logger
+	Metrics        *observability.Metrics
+	Listener       net.Listener
 }
 
 type Server struct {
+	httpServer *http.Server
 	grpcServer *grpc.Server
 	listener   net.Listener
 }
@@ -90,15 +97,22 @@ func NewServer(ctx context.Context, options ServerOptions) (*Server, error) {
 			options.Metrics,
 		)),
 	)
-	return &Server{grpcServer: server, listener: listener}, nil
+	wrapped := web.WrapServer(server, web.WithOriginFunc(func(origin string) bool {
+		return slices.Contains(options.AllowedOrigins, origin)
+	}), web.WithCorsForRegisteredEndpointsOnly(false))
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+	httpServer := &http.Server{Handler: wrapped, Protocols: protocols, ReadHeaderTimeout: 5 * time.Second}
+	return &Server{grpcServer: server, httpServer: httpServer, listener: listener}, nil
 }
 
 func (s *Server) Serve() error {
 	if s == nil || s.grpcServer == nil || s.listener == nil {
 		return errors.New("grpc-web server is not initialized")
 	}
-	err := s.grpcServer.Serve(s.listener)
-	if errors.Is(err, grpc.ErrServerStopped) {
+	err := s.httpServer.Serve(s.listener)
+	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}
 	return err
@@ -108,18 +122,12 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	if s == nil || s.grpcServer == nil {
 		return nil
 	}
-	done := make(chan struct{})
-	go func() {
-		s.grpcServer.GracefulStop()
-		close(done)
-	}()
-	select {
-	case <-done:
-		return nil
-	case <-ctx.Done():
-		s.grpcServer.Stop()
-		return ctx.Err()
+	err := s.httpServer.Shutdown(ctx)
+	if err != nil {
+		_ = s.httpServer.Close()
 	}
+	s.grpcServer.Stop()
+	return err
 }
 
 func (s *Server) Address() string {

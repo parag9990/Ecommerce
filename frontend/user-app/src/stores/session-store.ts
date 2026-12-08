@@ -8,6 +8,8 @@ type SessionSnapshot = {
 
 type SessionState = SessionSnapshot & {
   anonymousId: string;
+  lastActivityAt?: number;
+  touchSession: () => void;
   resetSession: () => void;
 };
 
@@ -23,8 +25,16 @@ export const useSessionStore = create<SessionState>()(
     (set) => ({
       anonymousId: crypto.randomUUID(),
       ...createSession(),
+      touchSession: () => set((state) => {
+        const now = Date.now();
+        const previous = state.lastActivityAt ?? Date.parse(state.startedAt);
+        if (!Number.isFinite(previous) || now - previous >= 30 * 60_000) {
+          return { ...createSession(), lastActivityAt: now };
+        }
+        return { lastActivityAt: now };
+      }),
       resetSession: () => {
-        set(createSession());
+        set({ ...createSession(), lastActivityAt: Date.now() });
       },
     }),
     {
