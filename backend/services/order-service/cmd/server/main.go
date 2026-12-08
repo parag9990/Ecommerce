@@ -214,6 +214,8 @@ func serviceMux(db *sql.DB, paymentResults paymentResultExecutor, orders adminOr
 type paymentEventEnvelope struct {
 	Topic string `json:"topic"`
 	Event struct {
+		RefundID          string    `json:"refund_id,omitempty"`
+		RefundStatus      string    `json:"refund_status,omitempty"`
 		EventID           string    `json:"event_id"`
 		EventType         string    `json:"event_type"`
 		PaymentID         string    `json:"payment_id"`

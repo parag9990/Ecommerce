@@ -26,7 +26,7 @@ from typing import Callable
 
 PROJECT_TITLE = "Scalable Backend Development for High-Performance E-Commerce Website Platform"
 SHORT_TITLE = "Scalable E-Commerce Platform"
-OUTPUT_PATH = Path("reports/MCA_Major_Project_Report.pdf")
+OUTPUT_PATH = Path(__file__).resolve().with_name("MCA_Major_Project_Report.pdf")
 
 PAGE_W = 595.28
 PAGE_H = 841.89

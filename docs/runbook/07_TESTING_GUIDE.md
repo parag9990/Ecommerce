@@ -52,7 +52,7 @@ Do not use `go test ./...` from `backend/`; the workspace root has `go.work` but
 
 Warnings:
 
-- Seed users and products: Not found in codebase - please confirm.
+- Apply Auth and User migrations to seed the local buyer. Use scripts/create-100-products.ps1 for catalog data.
 - Auth signup route mismatch needs confirmation.
 - Payment providers are disabled by default.
 - Internal CMS/payment/event token and endpoint defaults are blank in examples.

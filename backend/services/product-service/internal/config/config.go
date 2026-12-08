@@ -251,14 +251,14 @@ func (c Config) Validate() error {
 			return fmt.Errorf("PRODUCT_EVENTS_TOPIC is required when PRODUCT_EVENTS_ENABLED is true")
 		}
 		switch strings.ToLower(strings.TrimSpace(c.Events.Broker)) {
-		case "rabbitmq", "kafka":
+		case "rabbitmq", "kafka", "both":
 		default:
-			return fmt.Errorf("PRODUCT_EVENT_BROKER must be rabbitmq or kafka")
+			return fmt.Errorf("PRODUCT_EVENT_BROKER must be rabbitmq, kafka, or both")
 		}
-		if strings.EqualFold(strings.TrimSpace(c.Events.Broker), "rabbitmq") && strings.TrimSpace(c.Events.RabbitMQURL) == "" {
+		if (strings.EqualFold(strings.TrimSpace(c.Events.Broker), "rabbitmq") || strings.EqualFold(strings.TrimSpace(c.Events.Broker), "both")) && strings.TrimSpace(c.Events.RabbitMQURL) == "" {
 			return fmt.Errorf("RABBITMQ_URL is required when PRODUCT_EVENT_BROKER is rabbitmq")
 		}
-		if strings.EqualFold(strings.TrimSpace(c.Events.Broker), "kafka") && len(c.Events.KafkaBrokers) == 0 {
+		if (strings.EqualFold(strings.TrimSpace(c.Events.Broker), "kafka") || strings.EqualFold(strings.TrimSpace(c.Events.Broker), "both")) && len(c.Events.KafkaBrokers) == 0 {
 			return fmt.Errorf("PRODUCT_KAFKA_BROKERS is required when PRODUCT_EVENT_BROKER is kafka")
 		}
 		if c.Events.OutboxPollIntervalMS <= 0 {

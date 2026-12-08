@@ -2,7 +2,7 @@
 
 Start here when running the full ecommerce platform locally. This file and [runbook/README.md](runbook/README.md) are the canonical local runbook entry points.
 
-Source of truth for local runtime: root [docker-compose.yml](docker-compose.yml). The root [Makefile](Makefile) provides shortcuts, but the compose file is the final authority for service names, ports, dependencies, and health checks.
+Source of truth for local runtime: root [docker-compose.yml](../docker-compose.yml). The root [Makefile](../Makefile) provides shortcuts, but the compose file is the final authority for service names, ports, dependencies, and health checks.
 
 ## Recommended Path
 
@@ -50,7 +50,7 @@ curl http://localhost:8080/health/ready
 
 ## Service Runbooks
 
-Service pages live under [runbook/services](runbook/services/). Each service has a `RUNBOOK.md` and `TROUBLESHOOTING.md`.
+Service pages live under [runbook/services](../runbook/services). Each service has a `RUNBOOK.md` and `TROUBLESHOOTING.md`.
 
 | Service | Runbook | Troubleshooting |
 | --- | --- | --- |
@@ -76,14 +76,14 @@ Service pages live under [runbook/services](runbook/services/). Each service has
 
 Known blockers to confirm before full business-flow testing:
 
-- Buyer seed/demo user: Not found in codebase - please confirm.
+- Buyer records are seeded by Auth migration 007 and User migration 005.
 - Seller, session analytics admin, and superadmin local credentials are listed in [LOCAL_ACCESS_GUIDE.md](LOCAL_ACCESS_GUIDE.md).
 - Payment providers are disabled in local defaults.
 - Internal CMS/payment/event token and endpoint defaults are blank in examples.
 
 ## Documentation Structure
 
-- Local run docs live in [runbook/](runbook/).
-- Service-specific local docs live in [runbook/services/](runbook/services/).
-- General project design docs live in [docs/](docs/).
+- Local run docs live in [runbook/](../runbook).
+- Service-specific local docs live in [runbook/services/](../runbook/services).
+- General project design docs live in [docs/](.).
 - `docs/runbooks/merge-feature-services-to-dev.md` is a git workflow runbook, not the canonical local setup guide.

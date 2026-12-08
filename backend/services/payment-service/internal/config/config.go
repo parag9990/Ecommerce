@@ -119,9 +119,10 @@ func Load() (Config, error) {
 			AlertTopic:         strings.TrimSpace(envString("PAYMENT_RECONCILIATION_ALERT_TOPIC", defaultReconciliationAlertTopic)),
 		},
 		EventPublisher: events.HTTPPublisherConfig{
-			Endpoint:  envString("PAYMENT_EVENTS_ENDPOINT", ""),
-			AuthToken: envString("PAYMENT_EVENTS_AUTH_TOKEN", ""),
-			Timeout:   envDuration("PAYMENT_EVENTS_TIMEOUT", 5*time.Second),
+			AllowLocalOrderHTTP: envBool("PAYMENT_ALLOW_LOCAL_ORDER_HTTP", false),
+			Endpoint:            envString("PAYMENT_EVENTS_ENDPOINT", ""),
+			AuthToken:           envString("PAYMENT_EVENTS_AUTH_TOKEN", ""),
+			Timeout:             envDuration("PAYMENT_EVENTS_TIMEOUT", 5*time.Second),
 		},
 		PaymentGateway: provider.Config{
 			DefaultProvider:   envString("PAYMENT_DEFAULT_PROVIDER", ""),

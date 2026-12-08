@@ -13,7 +13,7 @@ Screenshot placeholders for the full guide are listed in [images/README.md](imag
 
 ## Runtime Source Of Truth
 
-Root [docker-compose.yml](../docker-compose.yml) is the local runtime source of truth. The root [Makefile](../Makefile) contains useful shortcuts, but compose defines the service names, ports, dependencies, and health checks used by the runbook.
+Root [docker-compose.yml](../../docker-compose.yml) is the local runtime source of truth. The root [Makefile](../../Makefile) contains useful shortcuts, but compose defines the service names, ports, dependencies, and health checks used by the runbook.
 
 ## Evidence Used
 

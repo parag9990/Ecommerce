@@ -526,7 +526,7 @@ import (
     "strings"
 )
 
-func DecodeJSON[T any](r *http.Request) (T, *Error) {
+func DecodeJSON[T any](../../../TaskImplementation/API%20Gateway%20Service/r%20*http.Request) (T, *Error) {
     var input T
 
     dec := json.NewDecoder(r.Body)
@@ -972,7 +972,7 @@ func DecodeAndValidate[T any](
     validation.LimitBody(w, r, maxBytes)
     defer validation.DrainAndClose(r.Body)
 
-    input, verr := validation.DecodeJSON[T](r)
+    input, verr := validation.DecodeJSON[T](../../../TaskImplementation/API%20Gateway%20Service/r)
     if verr != nil {
         responder.WriteValidationError(w, r, verr)
         return zero, false

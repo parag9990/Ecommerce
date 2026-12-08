@@ -4,7 +4,7 @@
 
 Use this guide to run the ecommerce platform locally from a fresh checkout. It is written for a beginner-friendly Docker Compose path.
 
-Local runtime source of truth: root [`docker-compose.yml`](../docker-compose.yml). The root [`Makefile`](../Makefile) provides shortcuts, but compose defines the actual service names, ports, dependencies, and health checks.
+Local runtime source of truth: root [`docker-compose.yml`](../../docker-compose.yml). The root [`Makefile`](../../Makefile) provides shortcuts, but compose defines the actual service names, ports, dependencies, and health checks.
 
 Screenshots are referenced as placeholders under `images/`. No real screenshots were captured during this documentation pass. Capture them manually after the stack runs; see [images/README.md](images/README.md).
 
@@ -226,7 +226,7 @@ Common next checks:
 
 - Ports: [09 Ports And Endpoints](09_PORTS_AND_ENDPOINTS.md)
 - Shared issues: [08 Common Troubleshooting](08_COMMON_TROUBLESHOOTING.md)
-- Service-specific pages: [services](services/)
+- Service-specific pages: [services](../../runbook/services)
 
 Screenshot placeholder: `images/step-09-troubleshooting-fhd.png`.
 

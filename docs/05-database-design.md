@@ -201,7 +201,7 @@ Scalability:
 
 ## MongoDB Schemas
 
-Detailed collection design is available in [mongodb-schema-design.md](../database/mongodb-schema-design.md).
+Detailed collection design is available in [mongodb-schema-design.md](database/mongodb-schema-design.md).
 
 ## Typesense Search Schema
 

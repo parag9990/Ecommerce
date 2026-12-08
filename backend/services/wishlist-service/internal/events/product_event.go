@@ -168,7 +168,7 @@ func DecodeProductPriceChangeInput(body []byte) (usecase.PriceChangeInput, bool,
 	if envelope.EventType == "" {
 		return usecase.PriceChangeInput{}, false, permanentEventError("missing_event_type", errors.New("event_type is required"))
 	}
-	if envelope.EventType != ProductPriceChangedType {
+	if envelope.EventType != ProductPriceChangedType && envelope.EventType != "ProductUpdated" {
 		return usecase.PriceChangeInput{}, true, nil
 	}
 	if envelope.EventID == "" {
@@ -181,6 +181,18 @@ func DecodeProductPriceChangeInput(body []byte) (usecase.PriceChangeInput, bool,
 	var payload ProductPriceChangedPayload
 	if err := json.Unmarshal(envelope.Payload, &payload); err != nil {
 		return usecase.PriceChangeInput{}, false, permanentEventError("decode_payload_failed", err)
+	}
+	if envelope.EventType == "ProductUpdated" {
+		var snapshot struct {
+			Price *domain.Money `json:"price"`
+		}
+		if err := json.Unmarshal(envelope.Payload, &snapshot); err != nil {
+			return usecase.PriceChangeInput{}, false, permanentEventError("invalid_snapshot", err)
+		}
+		if snapshot.Price == nil {
+			return usecase.PriceChangeInput{}, true, nil
+		}
+		payload.NewPrice = *snapshot.Price
 	}
 	payload.ProductID = strings.TrimSpace(payload.ProductID)
 	payload.VariantID = strings.TrimSpace(payload.VariantID)

@@ -68,13 +68,21 @@ func run() error {
 	}
 	var eventPublisher eventing.ProductEventPublisher
 	var kafkaPublisher *eventing.KafkaPublisher
-	if cfg.Events.Enabled && cfg.Events.OutboxWorkerEnabled && strings.EqualFold(cfg.Events.Broker, "kafka") {
+	if cfg.Events.Enabled && cfg.Events.OutboxWorkerEnabled && (strings.EqualFold(cfg.Events.Broker, "kafka") || strings.EqualFold(cfg.Events.Broker, "both")) {
 		kafkaPublisher, err = eventing.NewKafkaPublisher(cfg.Events.KafkaBrokers, time.Duration(cfg.Events.PublishTimeoutMS)*time.Millisecond)
 		if err != nil {
 			return err
 		}
 		defer kafkaPublisher.Close()
 		eventPublisher = kafkaPublisher
+		if strings.EqualFold(cfg.Events.Broker, "both") {
+			rabbit, err := eventing.NewRabbitMQPublisher(cfg.Events.RabbitMQURL, logger)
+			if err != nil {
+				return err
+			}
+			defer rabbit.Close()
+			eventPublisher = eventing.BrokerPublishers{rabbit, kafkaPublisher}
+		}
 	}
 	application, err := app.New(ctx, cfg, app.Dependencies{
 		ProductRepository:              products,

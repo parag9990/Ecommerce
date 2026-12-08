@@ -1099,7 +1099,7 @@ Internal errors ka raw message frontend ko return nahi karna. Logs me request id
 ## Step 14: Response helpers banao
 
 ```go
-func writeData[T any](w http.ResponseWriter, r *http.Request, status int, data T) {
+func writeData[T any](../../../TaskImplementation/User%20Service/w%20http.ResponseWriter,%20r%20*http.Request,%20status%20int,%20data%20T) {
     writeJSON(w, status, apiResponse[T]{
         Data:      data,
         RequestID: requestID(r),

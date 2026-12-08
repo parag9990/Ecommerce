@@ -1,6 +1,6 @@
 # Ports And Endpoints
 
-This page is validated against the root [`docker-compose.yml`](../docker-compose.yml). Host ports and health commands below are for the Docker Compose local run.
+This page is validated against the root [`docker-compose.yml`](../../docker-compose.yml). Host ports and health commands below are for the Docker Compose local run.
 
 Windows PowerShell aliases `curl` to `Invoke-WebRequest`; use `curl.exe` or `Invoke-WebRequest -UseBasicParsing` if a health command is copied into Windows PowerShell.
 

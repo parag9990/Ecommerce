@@ -1,6 +1,6 @@
 # Health Checks
 
-These checks are validated against the root [`docker-compose.yml`](../docker-compose.yml). Use [09 Ports And Endpoints](09_PORTS_AND_ENDPOINTS.md) for the full port map.
+These checks are validated against the root [`docker-compose.yml`](../../docker-compose.yml). Use [09 Ports And Endpoints](09_PORTS_AND_ENDPOINTS.md) for the full port map.
 
 ## Core Commands
 
