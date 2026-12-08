@@ -191,3 +191,10 @@ func TestDecodeProductAvailabilitySyncInputReturnsPermanentErrors(t *testing.T) 
 		})
 	}
 }
+
+func TestPriceFromProductUpdatedSnapshot(t *testing.T) {
+	input, ignored, err := DecodeProductPriceChangeInput([]byte(`{"event_id":"evt_1","version":1,"producer":"product-service","event_type":"ProductUpdated","payload":{"product_id":"prod_1","price":{"amount":125,"currency":"INR"}}}`))
+	if err != nil || ignored || input.NewPrice.Amount != 125 || input.ProductID != "prod_1" {
+		t.Fatalf("input %+v, ignored %v, error %v", input, ignored, err)
+	}
+}

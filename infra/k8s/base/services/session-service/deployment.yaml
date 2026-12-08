@@ -36,6 +36,7 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - { name: http, containerPort: 8086, protocol: TCP }
+            - { name: grpc, containerPort: 9086, protocol: TCP }
           envFrom:
             - configMapRef: { name: session-service-config }
             - secretRef: { name: session-service-secret }

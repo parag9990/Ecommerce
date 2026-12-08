@@ -80,3 +80,11 @@ Thumbs.db
 # Local agent/tooling state
 .codex/
 .agents/
+
+# Local package cache and editor backup files
+.pnpm-store/
+_tmp_*
+*.go.[0-9]*
+*.ts.[0-9]*
+*.tsx.[0-9]*
+*.json.[0-9]*

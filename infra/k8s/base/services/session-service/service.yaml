@@ -12,3 +12,4 @@ spec:
     app.kubernetes.io/name: session-service
   ports:
     - { name: http, port: 8086, targetPort: http, protocol: TCP }
+    - { name: grpc, port: 9086, targetPort: grpc, protocol: TCP }

@@ -68,14 +68,14 @@ export async function trackSessionEvent(
   try {
     await client.ingestEvent(
       {
-        anonymousId,
+        anonymousId: anonymousId.startsWith('anon_') ? anonymousId : `anon_${anonymousId}`,
         cartId: input.cartId ?? '',
         eventName: requireNonEmpty(input.eventName, 'Event name'),
         metadata: stringifyMetadata(input.metadata),
         occurredAt: new Date().toISOString(),
         pageUrl: requireNonEmpty(input.pageUrl, 'Page URL'),
         productId: input.productId ?? '',
-        sessionId,
+        sessionId: sessionId.startsWith('sess_') ? sessionId : `sess_${sessionId}`,
       },
       buildCallOptions(options),
     );

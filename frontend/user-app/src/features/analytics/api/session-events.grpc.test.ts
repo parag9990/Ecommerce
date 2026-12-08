@@ -46,7 +46,7 @@ describe('trackSessionEvent', () => {
           source: 'home',
         },
         productId: 'prod_123',
-        sessionId: 'session_test',
+        sessionId: 'sess_session_test',
       }),
       {},
     );

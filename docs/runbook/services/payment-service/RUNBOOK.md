@@ -77,7 +77,7 @@ Check provider, webhook, token, reconciliation, and event publisher messages.
 ## 11. Common Issues
 
 - Providers are disabled by default.
-- `PAYMENT_EVENTS_ENDPOINT` is empty by default, so order updates need configuration.
+- Local Compose sends payment results to the Order service at /internal/v1/payment-events.
 - Provider capture support may be unsupported in current adapters.
 - Webhook signature secrets are not configured locally.
 

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { trackSessionEvent } from '../api/session-events';
+import { trackSessionEvent } from '../api/session-events.grpc';
 
 function currentPageUrl(): string {
   return `${window.location.pathname}${window.location.search}`;

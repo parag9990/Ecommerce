@@ -107,7 +107,7 @@ func TestHandleAddItemReturnsUpdatedCart(t *testing.T) {
 }
 
 func TestHandleGetCartReturnsActiveCart(t *testing.T) {
-	now := time.Date(2026, 5, 24, 10, 0, 0, 0, time.UTC)
+	now := time.Now().UTC()
 	userID := "user_123"
 	handler, err := NewHandler(&fakeSchemaUsecase{}, &fakeCartUsecase{}, nil, WithCartReader(&fakeCartReader{
 		cart: &domain.Cart{

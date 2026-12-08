@@ -35,8 +35,8 @@ func TestProjectGRPCWebPolicyFileLoads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load project grpc-web policies: %v", err)
 	}
-	if len(policies) != 2 {
-		t.Fatalf("expected two project grpc-web policies, got %d", len(policies))
+	if len(policies) != 3 {
+		t.Fatalf("expected three project grpc-web policies, got %d", len(policies))
 	}
 	for _, policy := range policies {
 		if policy.FullMethod == "/ecommerce.recommendation.v1.RecommendationService/GetRecommendations" &&

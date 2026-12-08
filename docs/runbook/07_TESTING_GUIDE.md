@@ -55,7 +55,7 @@ Warnings:
 - Apply Auth and User migrations to seed the local buyer. Use scripts/create-100-products.ps1 for catalog data.
 - Auth signup route mismatch needs confirmation.
 - Payment providers are disabled by default.
-- Internal CMS/payment/event token and endpoint defaults are blank in examples.
+- Local payment events use the Order callback. Configure sandbox credentials to exercise the provider flow.
 
 ## Seller/CMS Flow
 
@@ -67,7 +67,7 @@ Warnings:
 6. Create coupons/campaigns.
 7. Check seller analytics.
 
-Seller credentials: Not found in codebase - please confirm.
+See the [local access guide](../LOCAL_ACCESS_GUIDE.md) for the seeded seller.
 
 ## Superadmin Flow
 
@@ -78,7 +78,7 @@ Seller credentials: Not found in codebase - please confirm.
 5. Manage platform settings.
 6. Review audit logs and session analytics.
 
-Superadmin credentials: Not found in codebase - please confirm.
+See the [local access guide](../LOCAL_ACCESS_GUIDE.md) for the seeded superadmin.
 
 ## Session Analytics Flow
 

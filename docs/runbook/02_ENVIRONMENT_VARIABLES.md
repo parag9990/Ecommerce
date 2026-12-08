@@ -51,7 +51,7 @@ When running Go services on the host instead of Docker, change examples like:
 ## Warnings
 
 - `PAYMENT_ALLOWED_PROVIDERS` and `PAYMENT_DEFAULT_PROVIDER` are empty by default.
-- `PAYMENT_EVENTS_ENDPOINT` is empty by default, so payment events may not update orders until configured.
+- Local Compose sends payment results to the Order service at /internal/v1/payment-events.
 - `AUTH_EVENTS_PUBLISH_ENDPOINT` is empty by default, so auth/session event publishing needs explicit configuration.
 - `CMS_INTERNAL_AUTH_TOKEN` is blank in the example.
 - Auth JWT key paths point to container paths. Host execution needs local keys or alternate env.

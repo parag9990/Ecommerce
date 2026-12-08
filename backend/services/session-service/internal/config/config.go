@@ -15,6 +15,7 @@ import (
 )
 
 type Config struct {
+	GRPCAddress    string
 	SessionModel   SessionModelConfig
 	Storage        StorageConfig
 	Ingest         EventIngestConfig
@@ -163,6 +164,7 @@ func Load() (Config, error) {
 	defaultValidation := domain.DefaultValidationConfig()
 	defaultEventValidation := domain.DefaultSessionEventValidationConfig()
 	cfg := Config{
+		GRPCAddress: envString("SESSION_GRPC_ADDR", ":9086"),
 		HTTP: HTTPConfig{
 			Address:         envString("SESSION_HTTP_ADDR", ":8086"),
 			ReadTimeout:     envDuration("SESSION_HTTP_READ_TIMEOUT", 5*time.Second),

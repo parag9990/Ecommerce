@@ -11,6 +11,12 @@
       "downstream": "recommendation",
       "auth_mode": "optional",
       "timeout": "800ms"
+    },
+    {
+      "full_method": "/ecommerce.session.v1.SessionService/IngestEvent",
+      "downstream": "session",
+      "auth_mode": "optional",
+      "timeout": "800ms"
     }
   ]
 }

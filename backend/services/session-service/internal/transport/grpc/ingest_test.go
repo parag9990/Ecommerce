@@ -1,0 +1,55 @@
+package grpctransport
+
+import (
+	"context"
+	"net"
+	"testing"
+	"time"
+
+	"github.com/example/ecommerce-platform/backend/services/session-service/internal/usecase"
+	sessionv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/session/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
+)
+
+type recordingIngester struct{ inputs chan usecase.IngestEventInput }
+
+func (r recordingIngester) IngestEvent(_ context.Context, in usecase.IngestEventInput) (usecase.IngestEventOutput, error) {
+	r.inputs <- in
+	return usecase.IngestEventOutput{Accepted: true, EventID: "event_test"}, nil
+}
+
+func TestIngestRPC(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := grpc.NewServer()
+	recorder := recordingIngester{make(chan usecase.IngestEventInput, 1)}
+	sessionv1.RegisterSessionServiceServer(server, &Handler{Ingest: recorder})
+	go server.Serve(listener)
+	defer server.Stop()
+	conn, err := grpc.NewClient(listener.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	client := sessionv1.NewSessionServiceClient(conn)
+	req := &sessionv1.IngestEventRequest{EventName: "product_view", PageUrl: "/products/1", OccurredAt: time.Now().UTC().Format(time.RFC3339Nano), SessionId: "sess_test", AnonymousId: "anon_test", ProductId: "prod_1"}
+	resp, err := client.IngestEvent(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := <-recorder.inputs
+	if !resp.Accepted || resp.EventId != "event_test" || in.Properties["product_id"] != "prod_1" || in.SessionID != req.SessionId {
+		t.Fatalf("unexpected response %v or input %+v", resp, in)
+	}
+	req.OccurredAt = "bad"
+	if _, err = client.IngestEvent(ctx, req); status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("invalid timestamp returned %v", err)
+	}
+}

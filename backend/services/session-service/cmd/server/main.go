@@ -3,7 +3,11 @@ package main
 import (
 	"context"
 	"errors"
+	sessiongrpc "github.com/example/ecommerce-platform/backend/services/session-service/internal/transport/grpc"
+	sessionv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/session/v1"
+	"google.golang.org/grpc"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -40,6 +44,20 @@ func main() {
 		}
 	}()
 
+	listener, err := net.Listen("tcp", cfg.GRPCAddress)
+	if err != nil {
+		logger.Error("session.grpc.listen_failed", "error", err)
+		os.Exit(1)
+	}
+	rpcServer := grpc.NewServer(grpc.MaxRecvMsgSize(int(cfg.Ingest.MaxBodyBytes)))
+	sessionv1.RegisterSessionServiceServer(rpcServer, &sessiongrpc.Handler{Ingest: deps.IngestUsecase})
+	go func() {
+		if err := rpcServer.Serve(listener); err != nil {
+			logger.Error("session.grpc.serve_failed", "error", err)
+			stop()
+		}
+	}()
+	defer rpcServer.Stop()
 	server := &http.Server{
 		Addr:         cfg.HTTP.Address,
 		Handler:      platformmiddleware.CORS(platformmiddleware.DefaultCORSConfig())(httptransport.NewRouter(deps.HTTPHandler)),
