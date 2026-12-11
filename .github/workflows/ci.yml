@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           unformatted="$(gofmt -l $(find backend -name '*.go' -not -path '*/vendor/*'))"
           if [[ -n "$unformatted" ]]; then
-            echo "$unformatted"
+            gofmt -d $unformatted
             exit 1
           fi
 
@@ -84,6 +84,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: bufbuild/buf-setup-action@v1
+        with:
+          github_token: ${{ github.token }}
       - run: buf lint
       - run: buf breaking --against "https://github.com/${GITHUB_REPOSITORY}.git#branch=dev"
       - name: Verify generated clients are current
