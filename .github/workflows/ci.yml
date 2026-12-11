@@ -123,10 +123,23 @@ jobs:
           push: false
           load: true
           tags: ecommerce-ci:${{ strategy.job-index }}
-      - uses: aquasecurity/trivy-action@0.30.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ecommerce-ci:${{ strategy.job-index }}
           format: table
           exit-code: "1"
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - name: Build and start the complete stack
+        run: docker compose up --build --detach --wait --wait-timeout 600
+      - name: Check gateway readiness
+        run: docker compose exec -T api-gateway wget -qO- http://127.0.0.1:8080/health/ready
+      - if: always()
+        run: docker compose ps --all
