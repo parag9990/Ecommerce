@@ -121,7 +121,6 @@ func NewReadinessCheckerFromConfig(cfg config.Config, grpcClients *Clients) *Rea
 }
 
 func (c *ReadinessChecker) Check(ctx context.Context) HealthReport {
-	report := make(HealthReport, len(serviceOrder))
 	if c == nil {
 		return (*Clients)(nil).Check(ctx)
 	}
@@ -131,26 +130,26 @@ func (c *ReadinessChecker) Check(ctx context.Context) HealthReport {
 		services = serviceOrder
 	}
 	var rpc []Downstream
+	results := make(chan dependencyHealthResult, len(services))
+	httpCount := 0
 	for _, service := range services {
-		if _, http := c.httpTargets[service]; !http {
+		target, ok := c.httpTargets[service]
+		if !ok {
 			rpc = append(rpc, service)
+			continue
 		}
+		httpCount++
+		go func() {
+			results <- dependencyHealthResult{
+				service: service,
+				health:  checkHTTPHealth(ctx, service, target, c.httpClient),
+			}
+		}()
 	}
-	grpcReport := c.grpc.checkServices(ctx, rpc)
-	for _, service := range services {
-		if target, ok := c.httpTargets[service]; ok {
-			report[service] = checkHTTPHealth(ctx, service, target, c.httpClient)
-			continue
-		}
-		if health, ok := grpcReport[service]; ok {
-			report[service] = health
-			continue
-		}
-		report[service] = DependencyHealth{
-			Service: string(service),
-			Status:  HealthStatusUnavailable,
-			Error:   "readiness check is not configured",
-		}
+	report := c.grpc.checkServices(ctx, rpc)
+	for range httpCount {
+		result := <-results
+		report[result.service] = result.health
 	}
 	return report
 }
