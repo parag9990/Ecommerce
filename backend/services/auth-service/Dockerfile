@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-ARG GO_VERSION=1.26.4
+ARG GO_VERSION=1.26
 FROM golang:${GO_VERSION}-alpine AS build
 RUN apk add --no-cache openssl
 WORKDIR /src

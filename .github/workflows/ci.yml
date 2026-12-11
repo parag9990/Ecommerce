@@ -19,7 +19,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.26.3"
+          go-version: "1.26.x"
+          check-latest: true
           cache-dependency-path: "backend/**/go.sum"
       - name: Test every Go module
         shell: bash
@@ -43,7 +44,7 @@ jobs:
           set -euo pipefail
           unformatted="$(gofmt -l $(find backend -name '*.go' -not -path '*/vendor/*'))"
           if [[ -n "$unformatted" ]]; then
-            echo "$unformatted"
+            gofmt -d $unformatted
             exit 1
           fi
 
@@ -67,8 +68,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
         working-directory: frontend
@@ -86,6 +85,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: bufbuild/buf-setup-action@v1
+        with:
+          github_token: ${{ github.token }}
       - run: buf lint
       - run: buf breaking --against "https://github.com/${GITHUB_REPOSITORY}.git#branch=dev"
       - name: Verify generated clients are current
@@ -125,10 +126,31 @@ jobs:
           push: false
           load: true
           tags: ecommerce-ci:${{ strategy.job-index }}
-      - uses: aquasecurity/trivy-action@0.30.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ecommerce-ci:${{ strategy.job-index }}
           format: table
           exit-code: "1"
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - name: Build and start the complete stack
+        run: docker compose up --build --detach --wait --wait-timeout 600
+      - name: Check gateway readiness
+        run: docker compose exec -T api-gateway wget -qO- http://127.0.0.1:8080/health/ready
+      - name: Check all four frontend entry pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for port in 3000 3001 3002 3003; do
+            curl --fail --silent --show-error "http://127.0.0.1:$port/" -o "$RUNNER_TEMP/page-$port.html"
+            grep -qi '<html' "$RUNNER_TEMP/page-$port.html"
+          done
+      - if: always()
+        run: docker compose ps --all
