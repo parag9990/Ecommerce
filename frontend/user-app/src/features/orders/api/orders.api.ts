@@ -2,7 +2,7 @@ import { apiGet, apiPost } from '../../../lib/http';
 import type { CancelOrderRequest, Order, OrderListResponse } from '../types';
 
 type ListOrdersParams = {
-  page?: number | undefined;
+  cursor?: string | undefined;
   page_size?: number | undefined;
 };
 
@@ -12,8 +12,8 @@ export function listOrders(
 ) {
   const search = new URLSearchParams();
 
-  if (params.page) {
-    search.set('page', String(params.page));
+  if (params.cursor) {
+    search.set('cursor', params.cursor);
   }
 
   if (params.page_size) {

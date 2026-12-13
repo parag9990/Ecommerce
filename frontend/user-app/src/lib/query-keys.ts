@@ -20,7 +20,7 @@ export const queryKeys = {
     all: ['orders'] as const,
     detail: (orderId: string) =>
       [...queryKeys.orders.all, 'detail', orderId] as const,
-    list: (page: number, pageSize: number) =>
+    list: (page: string, pageSize: number) =>
       [...queryKeys.orders.all, 'list', { page, pageSize }] as const,
   },
   products: {

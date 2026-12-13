@@ -41,6 +41,7 @@ export type Order = {
 };
 
 export type OrderListResponse = {
+  next_page_token?: string;
   orders?: Order[] | undefined;
   total?: number | undefined;
 };

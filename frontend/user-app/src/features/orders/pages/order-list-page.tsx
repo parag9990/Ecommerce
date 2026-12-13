@@ -24,10 +24,11 @@ function OrderListSkeleton() {
 }
 
 export function OrderListPage() {
-  const [page, setPage] = useState(1);
-  const ordersQuery = useOrdersQuery(page, pageSize);
+  const [cursors, setCursors] = useState<string[]>(['']);
+  const page = cursors.length;
+  const ordersQuery = useOrdersQuery(cursors[page - 1] ?? '', pageSize);
   const orders = ordersQuery.data?.orders ?? [];
-  const total = ordersQuery.data?.total ?? orders.length;
+  const next = ordersQuery.data?.next_page_token;
   const error =
     ordersQuery.error instanceof Error
       ? ordersQuery.error.message
@@ -36,7 +37,7 @@ export function OrderListPage() {
         : undefined;
 
   const hasPreviousPage = page > 1;
-  const hasNextPage = page * pageSize < total;
+  const hasNextPage = Boolean(next) && !ordersQuery.isFetching;
   const isEmpty = !ordersQuery.isLoading && orders.length === 0 && !error;
 
   return (
@@ -80,13 +81,13 @@ export function OrderListPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-500">
-              Page {page} of {Math.max(1, Math.ceil(total / pageSize))}
+              Page {page}
             </p>
             <div className="flex gap-2">
               <Button
                 disabled={!hasPreviousPage}
                 onClick={() => {
-                  setPage((current) => Math.max(1, current - 1));
+                  setCursors((current) => current.slice(0, -1));
                 }}
                 type="button"
                 variant="secondary"
@@ -96,7 +97,7 @@ export function OrderListPage() {
               <Button
                 disabled={!hasNextPage}
                 onClick={() => {
-                  setPage((current) => current + 1);
+                  if (next) setCursors((current) => [...current, next]);
                 }}
                 type="button"
                 variant="secondary"
