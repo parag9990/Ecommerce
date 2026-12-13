@@ -12,7 +12,7 @@ import type {
 const LIVE_METRICS_PATH = "/api/v1/analytics/live";
 const SESSIONS_PATH = "/api/v1/analytics/sessions";
 
-type SessionQueryParams = Pick<AdminSessionFilters, "page" | "limit" | "status" | "user_id" | "from" | "to">;
+type SessionQueryParams = Pick<AdminSessionFilters, "page" | "limit" | "user_id" | "from" | "to"> & Partial<Pick<AdminSessionFilters, "status">>;
 
 function buildQueryString(values: Record<string, string | number | undefined>): string {
   const params = new URLSearchParams();
