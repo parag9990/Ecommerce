@@ -335,7 +335,7 @@ export type ActiveSession = {
   durationSeconds: number;
   entryPage: string;
   currentPage?: string;
-  eventCount: number;
+  eventCount?: number;
   device: ActiveSessionDevice;
   location: ActiveSessionLocation;
   channel?: string;
@@ -364,7 +364,7 @@ export type ActiveSessionsResponse = {
   hasNext?: boolean;
   activeUsers: number;
   activeSessions: number;
-  eventsPerMinute: number;
+  eventsPerMinute?: number;
   refreshedAt: string;
   sessions: ActiveSession[];
   deviceBreakdown: ActiveSessionBreakdownItem[];
@@ -2393,7 +2393,7 @@ function parseActiveSessionsResponse(payload: unknown): ActiveSessionsResponse {
       readOptionalFiniteNumber(payload, [
         "eventsPerMinute",
         "events_per_minute"
-      ]) ?? 0,
+      ]),
     locationBreakdown:
       readOptionalBreakdown(payload, [
         "locationBreakdown",
@@ -2440,7 +2440,7 @@ function parseActiveSession(payload: unknown): ActiveSession {
       ]) ?? calculateDurationSeconds(startedAt, lastSeenAt),
     entryPage: readString(payload, ["entryPage", "entry_page"]),
     eventCount:
-      readOptionalFiniteNumber(payload, ["eventCount", "event_count"]) ?? 0,
+      readOptionalFiniteNumber(payload, ["eventCount", "event_count"]),
     lastSeenAt,
     location: {
       city: readOptionalString(location, ["city"]),

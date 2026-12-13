@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { useSessionStore } from './session-store';
+
 export type AuthUser = {
   email?: string | undefined;
   name?: string | undefined;
@@ -19,8 +21,9 @@ type AuthState = {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       clearUser: () => {
+        if (get().user) useSessionStore.getState().resetSession();
         set({ sessionId: undefined, user: undefined });
       },
       isHydrated: false,
@@ -28,6 +31,8 @@ export const useAuthStore = create<AuthState>()(
         set({ isHydrated: true });
       },
       setUser: (user, sessionId) => {
+        const previous = get().user;
+        if (previous && previous.userId !== user.userId) useSessionStore.getState().resetSession();
         set({ sessionId, user });
       },
     }),

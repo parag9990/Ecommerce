@@ -16,6 +16,7 @@ export function LiveSessionsPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<"active" | "all">("active");
   const [historyDays, setHistoryDays] = useState(7);
+  const [historyEnd, setHistoryEnd] = useState(Date.now);
   const [query, setQuery] = useState("");
   const [deviceType, setDeviceType] = useState<ActiveSessionDeviceType | "all">(
     "all"
@@ -32,10 +33,10 @@ export function LiveSessionsPage() {
       limit: 50,
       page,
       status,
-      ...(status === "all" ? { from: new Date(Date.now() - historyDays * 86400000).toISOString() } : {}),
+      ...(status === "all" ? { from: new Date(historyEnd - historyDays * 86400000).toISOString(), to: new Date(historyEnd).toISOString() } : {}),
       q: query.trim() || undefined
     }),
-    [country, deviceType, entryPage, query, page, status, historyDays]
+    [country, deviceType, entryPage, query, page, status, historyDays, historyEnd]
   );
 
   const activeSessionsQuery = useActiveSessions({ autoRefresh, request });
@@ -70,10 +71,14 @@ export function LiveSessionsPage() {
           onDeviceTypeChange={(value) => { setPage(1); setDeviceType(value); }}
           onEntryPageChange={(value) => { setPage(1); setEntryPage(value); }}
           onQueryChange={(value) => { setPage(1); setQuery(value); }}
-          onRefresh={() => void activeSessionsQuery.refetch()}
+          onRefresh={() => {
+            if (status === "all") { setHistoryEnd(Date.now()); setPage(1); }
+            else void activeSessionsQuery.refetch();
+          }}
         />
 
         <label>Sessions <select value={status} onChange={(event) => {
+          setHistoryEnd(Date.now());
           setStatus(event.target.value === "all" ? "all" : "active");
           setPage(1);
         }}>
@@ -81,12 +86,14 @@ export function LiveSessionsPage() {
           <option value="all">All statuses</option>
         </select></label>
         {status === "all" && <label>History range <select value={historyDays} onChange={(event) => {
+          setHistoryEnd(Date.now());
           setHistoryDays(Number(event.target.value));
           setPage(1);
         }}>
           <option value={1}>Last 24 hours</option>
           <option value={7}>Last 7 days</option>
           <option value={30}>Last 30 days</option>
+          <option value={90}>Last 90 days</option>
         </select></label>}
         {status === "active" && <ActiveSessionSummary
           data={data}

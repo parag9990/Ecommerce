@@ -4,7 +4,7 @@
 2. `Ecommerce/packages/analytics/` खोलें। Windows पर **start.cmd**, Mac पर **start.command** डबल-क्लिक करें। Linux पर इसी फ़ोल्डर में Terminal खोलकर `sh start.command` चलाएँ।
 3. Build पूरा होते ही [अपनी स्क्रीन](http://localhost:3002) खुलेगी। Local demo login **analytics.admin.local@example.com** · password **`LocalDemo#2026!`**।
 
-**पहली जाँच** · पहले User App में कोई product खोलें। यहाँ Sessions में समय चुनकर वह visit देखें।
+**पहली जाँच** · पहले User App में कोई product खोलें। यहाँ Sessions → **All statuses** चुनें, समय सीमा तय करें और **Next** से बाकी pages देखें। Live view में केवल active sessions दिखते हैं।
 
 | अपने-आप क्या चलता है | इस पैकेज में |
 | --- | --- |

@@ -51,7 +51,7 @@ export function ActiveSessionRow({ session }: ActiveSessionRowProps) {
       <td className="min-w-32 px-4 py-3 align-top text-sm text-zinc-700">
         <div>{formatDuration(session.durationSeconds)}</div>
         <div className="mt-1 text-xs text-zinc-500">
-          {formatNumber(session.eventCount)} events
+          {session.eventCount === undefined ? "Event count unavailable" : `${formatNumber(session.eventCount)} events`}
         </div>
       </td>
       <td className="min-w-32 px-4 py-3 align-top text-sm text-zinc-700">

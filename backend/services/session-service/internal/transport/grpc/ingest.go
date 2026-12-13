@@ -9,6 +9,7 @@ import (
 	"github.com/example/ecommerce-platform/backend/services/session-service/internal/usecase"
 	sessionv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/session/v1"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -37,7 +38,12 @@ func (h *Handler) IngestEvent(ctx context.Context, req *sessionv1.IngestEventReq
 		props["cart_id"] = req.GetCartId()
 	}
 	path := req.GetPageUrl()
-	out, err := h.Ingest.IngestEvent(ctx, usecase.IngestEventInput{EventType: req.GetEventName(), AnonymousID: req.GetAnonymousId(), SessionID: req.GetSessionId(), OccurredAt: at.UTC(), Path: &path, Properties: props})
+	input := usecase.IngestEventInput{EventType: req.GetEventName(), AnonymousID: req.GetAnonymousId(), SessionID: req.GetSessionId(), OccurredAt: at.UTC(), Path: &path, Properties: props}
+	// The gateway strips browser identity headers and forwards the verified claim.
+	if ids := metadata.ValueFromIncomingContext(ctx, "x-user-id"); len(ids) == 1 && ids[0] != "" {
+		input.UserID = &ids[0]
+	}
+	out, err := h.Ingest.IngestEvent(ctx, input)
 	switch {
 	case err == nil:
 		return &sessionv1.IngestEventResponse{EventId: out.EventID, Accepted: out.Accepted}, nil
