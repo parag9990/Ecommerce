@@ -8,6 +8,7 @@ import type {
 import { normalizeOrder } from "../utils/order-mappers";
 
 type RawOrderListResponse = {
+  next_page_token?: string;
   orders?: unknown[];
   total?: number;
 };
@@ -30,7 +31,7 @@ export async function listSellerOrders(
   const query = toQuery({
     status: filters.status === "all" ? undefined : filters.status,
     q: filters.q?.trim(),
-    page: filters.page,
+    cursor: filters.cursors?.[filters.page - 2],
     page_size: filters.page_size,
     date_from: filters.date_from,
     date_to: filters.date_to,
@@ -44,6 +45,7 @@ export async function listSellerOrders(
 
   return {
     orders,
+    nextPageToken: response.next_page_token,
     total: Number(response.total ?? orders.length),
   };
 }

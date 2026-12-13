@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { LogIn } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -46,6 +47,7 @@ function toSellerSession(response: LoginResponse): SellerAuthSession {
 }
 
 export function LoginRedirectPage() {
+  const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
   const [identifier, setIdentifier] = useState("");
@@ -84,6 +86,7 @@ export function LoginRedirectPage() {
       });
 
       writeSellerAuthSession(toSellerSession(response));
+      queryClient.clear();
       navigate(fromPath, { replace: true });
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : "Seller login failed.");

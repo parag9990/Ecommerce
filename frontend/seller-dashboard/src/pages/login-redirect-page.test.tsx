@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -27,7 +28,14 @@ function renderLoginPage() {
     { initialEntries: ["/login"] },
   );
 
-  render(<RouterProvider router={router} />);
+  const client = new QueryClient();
+  client.setQueryData(["seller-session"], { authenticated: false });
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return client;
 }
 
 describe("LoginRedirectPage", () => {
@@ -53,13 +61,14 @@ describe("LoginRedirectPage", () => {
       },
     });
 
-    renderLoginPage();
+    const client = renderLoginPage();
 
     await userEvent.type(screen.getByLabelText(/email or phone/i), "seller.local@example.com");
     await userEvent.type(screen.getByLabelText(/password/i), "LocalDemo#2026!");
     await userEvent.click(screen.getByRole("button", { name: /continue/i }));
 
     await screen.findByText("Seller Home");
+    expect(client.getQueryData(["seller-session"])).toBeUndefined();
 
     const [path, options] = mockedHttp.mock.calls[0] ?? [];
     const body = JSON.parse(String(options?.body));

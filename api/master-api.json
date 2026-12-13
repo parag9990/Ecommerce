@@ -498,6 +498,16 @@
       "response_schema": "SuccessResponse"
     },
     {
+      "id": "cms.seller_audit_logs",
+      "method": "GET",
+      "path": "/api/v1/seller/audit-logs",
+      "service": "cms-service",
+      "grpc": "CMSService.ListAuditLogs",
+      "auth": "seller",
+      "request_schema": "ListAuditLogsRequest",
+      "response_schema": "ListAuditLogsResponse"
+    },
+    {
       "id": "cms.dashboard_summary",
       "method": "GET",
       "path": "/api/v1/seller/dashboard/summary",
@@ -1149,6 +1159,7 @@
         {"name": "ListCoupons", "input_schema": "PaginationRequest", "output_schema": "CouponListResponse", "auth": "seller"},
         {"name": "GetSellerSettings", "input_schema": "IdPathRequest", "output_schema": "SellerSettings", "auth": "seller"},
         {"name": "UpdateSellerSettings", "input_schema": "SellerSettingsInput", "output_schema": "SellerSettings", "auth": "seller"},
+        {"name": "ListAuditLogs", "input_schema": "ListAuditLogsRequest", "output_schema": "ListAuditLogsResponse", "auth": "seller"},
         {"name": "GetSellerAnalytics", "input_schema": "DateRangeRequest", "output_schema": "SellerAnalyticsResponse", "auth": "seller"},
         {"name": "RecordCouponRedemption", "input_schema": "CouponRedemptionInput", "output_schema": "SuccessResponse", "auth": "internal"}
       ]
@@ -1331,6 +1342,8 @@
     "AuthorizeSessionAnalyticsRequest": {"type": "object", "required": ["route"], "properties": {"route": {"type": "string", "enum": ["analytics.live", "analytics.sessions", "analytics.journey", "analytics.funnels", "analytics.heatmaps"]}, "include_risk": {"type": "boolean"}, "export": {"type": "boolean"}, "from": {"type": "string"}, "to": {"type": "string"}, "page": {"type": "integer", "minimum": 1}, "page_size": {"type": "integer", "minimum": 1, "maximum": 100}, "session_id": {"type": "string"}, "path": {"type": "string"}, "device_type": {"type": "string", "enum": ["desktop", "mobile", "tablet"]}}},
     "AuthorizeSessionAnalyticsResponse": {"type": "object", "properties": {"allowed": {"type": "boolean"}, "route": {"type": "string"}, "permission": {"type": "string"}, "risk_permission": {"type": "string"}, "risk_allowed": {"type": "boolean"}, "mask_pii": {"type": "boolean"}, "downstream_headers": {"type": "object", "additionalProperties": {"type": "string"}}}},
     "SessionDashboardAccessResponse": {"type": "object", "properties": {"can_view_dashboard": {"type": "boolean"}, "risk_allowed": {"type": "boolean"}, "mask_pii": {"type": "boolean"}, "modules": {"type": "array", "items": {"type": "object", "properties": {"key": {"type": "string"}, "route": {"type": "string"}, "required_permission": {"type": "string"}, "requires_risk": {"type": "boolean"}, "visible": {"type": "boolean"}}}}}},
+    "ListAuditLogsRequest": {"type": "object", "properties": {"cursor": {"type": "string"}, "page_size": {"type": "integer"}, "actor_user_id": {"type": "string"}, "action": {"type": "string"}, "resource_type": {"type": "string"}, "resource_id": {"type": "string"}, "from": {"type": "string"}, "to": {"type": "string"}}},
+    "ListAuditLogsResponse": {"type": "object", "properties": {"audit_logs": {"type": "array", "items": {"type": "object"}}, "next_cursor": {"type": "string", "nullable": true}}},
     "AuditLogListRequest": {"allOf": [{"$ref": "#/schemas/PaginationRequest"}, {"type": "object", "properties": {"actor_id": {"type": "string"}, "resource_type": {"type": "string"}, "resource_id": {"type": "string"}}}]},
     "AuditLogListResponse": {"type": "object", "properties": {"logs": {"type": "array", "items": {"type": "object"}}}},
     "PlatformSetting": {"type": "object", "properties": {"key": {"type": "string"}, "type": {"type": "string"}, "risk": {"type": "string"}, "value": {"type": "object"}, "version": {"type": "integer"}, "updated_at": {"type": "string"}}},

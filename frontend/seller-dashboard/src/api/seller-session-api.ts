@@ -1,3 +1,4 @@
+import { clearSellerAuthSession } from "../lib/auth-session";
 import { ApiError, http } from "../lib/http";
 
 export type SellerStatus = "active" | "pending" | "suspended";
@@ -73,6 +74,7 @@ export async function getSellerSession(): Promise<SellerSessionResponse> {
     return normalizeSellerSession(session);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
+      clearSellerAuthSession();
       return {
         authenticated: false,
         active_seller: null,

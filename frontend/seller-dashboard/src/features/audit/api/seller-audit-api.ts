@@ -9,6 +9,7 @@ import type {
 import { DEFAULT_AUDIT_PAGE_SIZE } from "../types";
 
 type RawAuditResponse = {
+  next_cursor?: string | null;
   logs?: unknown[];
   audit_logs?: unknown[];
   items?: unknown[];
@@ -105,11 +106,12 @@ function normalizePagination(
     DEFAULT_AUDIT_PAGE_SIZE,
   );
   const total = optionalPositiveInteger(pagination.total ?? response.total);
-  const explicitHasNext = pagination.has_next ?? response.has_next;
+  const explicitHasNext = "next_cursor" in response ? Boolean(response.next_cursor) : pagination.has_next ?? response.has_next;
 
   return {
     page,
     page_size: pageSize,
+    next_cursor: response.next_cursor ?? undefined,
     total,
     has_next:
       typeof explicitHasNext === "boolean"
@@ -165,7 +167,8 @@ function toQuery(params: AuditListParams) {
     search.set("page_size", String(params.page_size));
   }
 
-  setStringParam(search, "actor_id", params.actor_id);
+  setStringParam(search, "cursor", params.cursor);
+  setStringParam(search, "actor_user_id", params.actor_id);
   setStringParam(search, "action", params.action);
   setStringParam(search, "resource_type", params.resource_type);
   setStringParam(search, "resource_id", params.resource_id);

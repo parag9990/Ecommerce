@@ -102,7 +102,8 @@ export function OrderListPage() {
         {(data) => (
           <OrderTable
             orders={data.orders}
-            total={data.total}
+            nextPageToken={data.nextPageToken}
+            loading={ordersQuery.isFetching}
             filters={filters}
             onFiltersChange={setFilters}
           />

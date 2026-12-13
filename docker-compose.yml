@@ -227,7 +227,7 @@ services:
     command:
       - |
         uri='mongodb://local_admin:local_mongo_password@mongodb:27017/admin?authSource=admin'
-        for service in product-service cart-service wishlist-service recommendation-service session-service notification-service; do
+        for service in product-service cart-service wishlist-service recommendation-service notification-service; do
           while IFS= read -r file; do
             echo "Applying $$file"
             mongosh "$$uri" --quiet \
@@ -249,7 +249,7 @@ services:
     entrypoint: ["/bin/bash", "-ec"]
     command:
       - |
-        uri='mongodb://local_admin:local_mongo_password@mongodb:27017/admin?authSource=admin'
+        uri='mongodb://local_admin:local_mongo_password@mongodb:27017/session_db?authSource=admin'
         while IFS= read -r file; do
           echo "Applying $$file"
           mongosh "$$uri" --quiet --file "$$file"

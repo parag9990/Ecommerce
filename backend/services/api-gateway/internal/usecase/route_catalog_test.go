@@ -19,10 +19,11 @@ func TestRouteCatalogLoadsMasterAPIContract(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list routes: %v", err)
 	}
-	if got, want := len(routes), 99; got != want {
+	if got, want := len(routes), 100; got != want {
 		t.Fatalf("expected %d routes from master-api.json, got %d", want, got)
 	}
 
+	assertRoute(t, catalog, "cms.seller_audit_logs", domain.MethodGet, "/api/v1/seller/audit-logs", "cms-service", "CMSService.ListAuditLogs", domain.AuthSeller)
 	assertRoute(t, catalog, "auth.login", domain.MethodPost, "/api/v1/auth/login", "auth-service", "AuthService.Login", domain.AuthPublic)
 	assertRoute(t, catalog, "product.detail", domain.MethodGet, "/api/v1/products/{product_id}", "product-service", "ProductService.GetProduct", domain.AuthPublic)
 	assertRoute(t, catalog, "seller.product_list", domain.MethodGet, "/api/v1/seller/products", "product-service", "ProductService.ListSellerProducts", domain.AuthSeller)

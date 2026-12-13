@@ -9,7 +9,8 @@ import { OrderStatusBadge } from "./order-status-badge";
 
 type OrderTableProps = {
   orders: Order[];
-  total: number;
+  nextPageToken?: string;
+  loading: boolean;
   filters: SellerOrderFilters;
   onFiltersChange: (filters: SellerOrderFilters) => void;
 };
@@ -34,12 +35,13 @@ function getShipmentLabel(order: Order) {
 
 export function OrderTable({
   orders,
-  total,
+  nextPageToken,
+  loading,
   filters,
   onFiltersChange,
 }: OrderTableProps) {
   const hasPreviousPage = filters.page > 1;
-  const hasNextPage = filters.page * filters.page_size < total;
+  const hasNextPage = Boolean(nextPageToken);
 
   if (orders.length === 0) {
     return (
@@ -111,14 +113,14 @@ export function OrderTable({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm">
         <span className="text-slate-500">
-          Page {filters.page} - {total} total
+          Page {filters.page} · {orders.length} orders on this page
         </span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             aria-label="Previous page"
             title="Previous page"
-            disabled={!hasPreviousPage}
+            disabled={loading || !hasPreviousPage}
             onClick={() => onFiltersChange({ ...filters, page: filters.page - 1 })}
             className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -128,8 +130,12 @@ export function OrderTable({
             type="button"
             aria-label="Next page"
             title="Next page"
-            disabled={!hasNextPage}
-            onClick={() => onFiltersChange({ ...filters, page: filters.page + 1 })}
+            disabled={loading || !hasNextPage}
+            onClick={() => {
+              if (!nextPageToken) return;
+              const history = (filters.cursors ?? []).slice(0, filters.page - 1);
+              onFiltersChange({ ...filters, page: filters.page + 1, cursors: [...history, nextPageToken] });
+            }}
             className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />

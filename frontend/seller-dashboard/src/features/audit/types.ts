@@ -60,10 +60,12 @@ export type AuditFilters = {
 };
 
 export type AuditListParams = AuditFilters & {
+  cursor?: string;
   page?: number;
 };
 
 export type AuditPagination = {
+  next_cursor?: string;
   page: number;
   page_size: number;
   total?: number;

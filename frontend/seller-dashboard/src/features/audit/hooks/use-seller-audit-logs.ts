@@ -15,12 +15,12 @@ export function useSellerAuditLogs(
     queryFn: ({ pageParam }) =>
       listSellerAuditLogs({
         ...filters,
-        page: Number(pageParam),
+        cursor: pageParam || undefined,
         page_size: filters.page_size ?? DEFAULT_AUDIT_PAGE_SIZE,
       }),
-    initialPageParam: 1,
+    initialPageParam: "",
     getNextPageParam: (lastPage) =>
-      lastPage.pagination.has_next ? lastPage.pagination.page + 1 : undefined,
+      lastPage.pagination.next_cursor,
     enabled: Boolean(sellerId) && enabled,
     staleTime: 30_000,
   });

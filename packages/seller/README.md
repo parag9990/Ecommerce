@@ -13,3 +13,5 @@
 | सेव किया डेटा | Products MongoDB में, team और coupons MySQL में, search index Typesense में। |
 
 Docker Desktop → **Volumes** में project के volumes देखें। [पैकेज बदलें या बंद करें](../README.md)
+
+**मौजूदा सीमाएँ** · Team स्क्रीन के staff list, invite, resend, role और disable के backend endpoints अभी बाकी हैं। Orders में status filter और अगला पेज उपलब्ध हैं। Order ID और तारीख से सभी orders की खोज का backend अभी बाकी है। Order detail खोलने के लिए Orders की सूची से order चुनें।

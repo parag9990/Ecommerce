@@ -87,6 +87,7 @@ export type Order = {
 };
 
 export type SellerOrderFilters = {
+  cursors?: string[];
   status?: OrderStatusFilter;
   q?: string;
   page: number;
@@ -96,6 +97,7 @@ export type SellerOrderFilters = {
 };
 
 export type OrderListResponse = {
+  nextPageToken?: string;
   orders: Order[];
   total: number;
 };

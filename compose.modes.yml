@@ -1,6 +1,9 @@
 # Partial local stacks select their own downstream services.
 services:
   api-gateway:
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health/ready >/dev/null"]
+      start_period: 90s
     environment:
       GATEWAY_READY_SERVICES: "${MODE_READY_SERVICES:-}"
     depends_on: !override

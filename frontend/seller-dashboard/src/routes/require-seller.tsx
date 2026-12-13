@@ -45,7 +45,18 @@ export function RequireSeller({ children }: RequireSellerProps) {
     );
   }
 
-  if (sessionQuery.isError || !session?.authenticated) {
+  if (sessionQuery.isError) {
+    return (
+      <StateShell
+        kind="failed"
+        title="Could not load your seller session"
+        description="Check that the seller package is running, then try again."
+        action={{ label: "Retry", onClick: () => void sessionQuery.refetch() }}
+      />
+    );
+  }
+
+  if (!session?.authenticated) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
