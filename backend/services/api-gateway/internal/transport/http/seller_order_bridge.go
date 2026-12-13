@@ -183,7 +183,7 @@ func (h *SellerOrderHandler) grpcContext(r *http.Request) (context.Context, cont
 	ctx, cancel := context.WithTimeout(r.Context(), h.timeout)
 	ctx = clients.WithRequestMetadata(ctx, RequestIDFromContext(r.Context()))
 	ctx = clients.WithAuthMetadata(ctx)
-	return clients.WithMetadata(ctx, map[string]string{"x-internal-token": h.callerToken}), cancel
+	return clients.WithOrderCallerToken(ctx, h.callerToken), cancel
 }
 
 func sellerOrderListRequestFromQuery(w http.ResponseWriter, r *http.Request) (*orderv1.ListSellerOrdersRequest, bool) {

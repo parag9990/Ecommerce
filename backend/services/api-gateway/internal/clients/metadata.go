@@ -72,3 +72,11 @@ func WithMetadata(ctx context.Context, values map[string]string) context.Context
 	}
 	return metadata.NewOutgoingContext(ctx, outgoing)
 }
+
+// WithOrderCallerToken adds the gateway's own credential only when calling order-service.
+func WithOrderCallerToken(ctx context.Context, token string) context.Context {
+	if token == "" {
+		return ctx
+	}
+	return metadata.AppendToOutgoingContext(ctx, "x-internal-token", token)
+}
