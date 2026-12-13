@@ -6,13 +6,21 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+# List direct workflow requirements here. Compose supplies their dependencies.
+CATALOG = ["seller-dashboard", "cms-service", "search-service", "session-service"]
+SHOPPING = [
+    "user-app", "order-service", "wishlist-service", "cms-service",
+    "search-service", "session-service", "recommendation-service",
+]
 MODES = {
-    "seller": ["seller-dashboard", "user-app", "cms-service", "search-service", "session-service"],
+    "seller": [*CATALOG, "order-service"],
+    "user": SHOPPING,
+    "analytics": ["session-analytics-dashboard", "session-service"],
+    "admin": ["superadmin-panel", "superadmin-service"],
+    "catalog": CATALOG,
     "buyer": ["user-app", "search-service", "session-service"],
     "cms": ["seller-dashboard", "user-app", "cms-service", "product-service", "session-service"],
-    "analytics": ["session-analytics-dashboard", "session-service"],
-    "checkout": ["user-app", "order-service", "wishlist-service", "cms-service", "search-service", "session-service", "recommendation-service"],
-    "admin": ["superadmin-panel", "superadmin-service"],
+    "checkout": SHOPPING,
 }
 COMPOSE = ["docker", "compose", "-f", "docker-compose.yml", "-f", "compose.modes.yml"]
 
@@ -39,6 +47,7 @@ def main():
     parser.add_argument("mode", choices=[*MODES, "stop"])
     parser.add_argument("--plan", action="store_true", help="show selected services before starting Docker")
     args = parser.parse_args()
+    os.environ.setdefault("COMPOSE_PARALLEL_LIMIT", "1")
     roots = MODES.get(args.mode, [])
     services = json.loads(compose("--profile", "*", "config", "--format", "json", capture=True))["services"]
     selected = dependencies(services, roots)
