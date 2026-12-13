@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import webbrowser
 
 ROOT = Path(__file__).resolve().parents[1]
 # List direct workflow requirements here. Compose supplies their dependencies.
@@ -46,6 +47,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=[*MODES, "stop"])
     parser.add_argument("--plan", action="store_true", help="show selected services before starting Docker")
+    parser.add_argument("--open", action="store_true", help="open the selected role after startup")
     args = parser.parse_args()
     os.environ.setdefault("COMPOSE_PARALLEL_LIMIT", "1")
     roots = MODES.get(args.mode, [])
@@ -63,6 +65,12 @@ def main():
         compose("--profile", "*", "stop", *extra)
     if roots:
         compose("up", "-d", "--build", "--wait", "--wait-timeout", "600", *roots)
+        if args.open:
+            ports = {"seller-dashboard": 3001, "user-app": 3000, "superadmin-panel": 3003,
+                     "session-analytics-dashboard": 3002}
+            url = f"http://localhost:{ports[roots[0]]}"
+            print(f"Ready: {url}", flush=True)
+            webbrowser.open(url)
 
 
 if __name__ == "__main__":
