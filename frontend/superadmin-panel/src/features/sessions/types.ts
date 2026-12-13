@@ -1,10 +1,11 @@
 export const SESSION_RISK_LEVELS = ["low", "medium", "high"] as const;
-export const SESSION_STATUSES = ["active", "revoked", "expired"] as const;
+export const SESSION_STATUSES = ["active", "ended", "revoked", "expired"] as const;
 
 export type SessionRiskLevel = (typeof SESSION_RISK_LEVELS)[number];
 export type AdminSessionStatus = (typeof SESSION_STATUSES)[number];
 
 export type SessionDevice = {
+  type?: string | null;
   browser?: string | null;
   os?: string | null;
   operating_system?: string | null;
@@ -51,6 +52,7 @@ export type LiveMetrics = {
   active_sessions: number;
   events_per_minute: number;
   suspicious_sessions?: number;
+  measured_at?: string | null;
   updated_at?: string | null;
 };
 

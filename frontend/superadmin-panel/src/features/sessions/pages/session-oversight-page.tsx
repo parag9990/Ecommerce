@@ -59,7 +59,6 @@ export function SessionOversightPage() {
     () => ({
       ...filters,
       user_id: debouncedUserId,
-      status: "all" as const,
       risk_level: "all" as const
     }),
     [debouncedUserId, filters]
@@ -98,9 +97,7 @@ export function SessionOversightPage() {
     [visibleRiskItems]
   );
   const totalCount =
-    filters.status === "all" && filters.risk_level === "all"
-      ? sessionsQuery.data?.total
-      : visibleRows.length;
+    sessionsQuery.data?.total;
 
   function updateFilters(patch: SessionFilterPatch) {
     setFilters((current) => ({

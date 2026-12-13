@@ -12,7 +12,7 @@ import type {
 const LIVE_METRICS_PATH = "/api/v1/analytics/live";
 const SESSIONS_PATH = "/api/v1/analytics/sessions";
 
-type SessionQueryParams = Pick<AdminSessionFilters, "page" | "limit" | "user_id" | "from" | "to">;
+type SessionQueryParams = Pick<AdminSessionFilters, "page" | "limit" | "status" | "user_id" | "from" | "to">;
 
 function buildQueryString(values: Record<string, string | number | undefined>): string {
   const params = new URLSearchParams();
@@ -36,7 +36,7 @@ function normalizeDevice(device?: SessionDevice | null): SessionDevice {
   return {
     ...device,
     operating_system: device.operating_system ?? device.os ?? null,
-    device_type: device.device_type ?? "unknown"
+    device_type: device.device_type ?? device.type ?? "unknown"
   };
 }
 
@@ -67,6 +67,7 @@ export function toAdminSessionsQueryString(filters: SessionQueryParams): string 
   return buildQueryString({
     page: filters.page,
     page_size: filters.limit,
+    status: filters.status === "all" ? undefined : filters.status,
     user_id: filters.user_id?.trim(),
     from: filters.from,
     to: filters.to
@@ -81,7 +82,7 @@ export async function getLiveMetrics(): Promise<LiveMetrics> {
     active_sessions: response.active_sessions ?? 0,
     events_per_minute: response.events_per_minute ?? 0,
     suspicious_sessions: response.suspicious_sessions ?? 0,
-    updated_at: response.updated_at ?? null
+    updated_at: response.updated_at ?? response.measured_at ?? null
   };
 }
 

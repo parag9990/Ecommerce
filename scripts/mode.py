@@ -17,7 +17,7 @@ MODES = {
     "seller": [*CATALOG, "order-service"],
     "user": SHOPPING,
     "analytics": ["session-analytics-dashboard", "session-service"],
-    "admin": ["superadmin-panel", "superadmin-service"],
+    "admin": ["superadmin-panel", "superadmin-service", "search-service"],
     "catalog": CATALOG,
     "buyer": ["user-app", "search-service", "session-service"],
     "cms": ["seller-dashboard", "user-app", "cms-service", "product-service", "session-service"],

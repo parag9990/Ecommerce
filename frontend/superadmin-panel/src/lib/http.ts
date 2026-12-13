@@ -96,7 +96,11 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       return undefined as T;
     }
 
-    return (await response.json()) as T;
+    const payload = await response.json();
+    if (payload && typeof payload === "object" && "data" in payload && "request_id" in payload && payload.error === null) {
+      return payload.data as T;
+    }
+    return payload as T;
   } finally {
     window.clearTimeout(timeout);
   }

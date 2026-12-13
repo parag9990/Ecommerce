@@ -44,6 +44,7 @@ export function SessionFilterBar({
             <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="revoked">Revoked</option>
+            <option value="ended">Ended</option>
             <option value="expired">Expired</option>
           </select>
         </label>
