@@ -29,6 +29,7 @@ type buyerOrderRPCClient interface {
 }
 
 type BuyerOrderHandler struct {
+	callerToken string
 	orderClient buyerOrderRPCClient
 	userClient  clients.UserClient
 	logger      *slog.Logger
@@ -177,6 +178,7 @@ func (h *BuyerOrderHandler) CreateCheckout(w http.ResponseWriter, r *http.Reques
 
 	ctx, cancel := h.grpcContext(r)
 	defer cancel()
+	ctx = clients.WithMetadata(ctx, map[string]string{"x-internal-token": h.callerToken})
 	response, err := h.orderClient.CreateOrder(ctx, &orderv1.CreateOrderRequest{
 		CartId: body.CartID,
 		ShippingAddress: &orderv1.AddressSnapshot{
@@ -226,6 +228,7 @@ func (h *BuyerOrderHandler) ListOrders(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := h.grpcContext(r)
 	defer cancel()
+	ctx = clients.WithMetadata(ctx, map[string]string{"x-internal-token": h.callerToken})
 	response, err := h.orderClient.ListOrders(ctx, &orderv1.ListOrdersRequest{
 		PageSize:     int32(pageSize),
 		PageToken:    pageToken,
@@ -255,6 +258,7 @@ func (h *BuyerOrderHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := h.grpcContext(r)
 	defer cancel()
+	ctx = clients.WithMetadata(ctx, map[string]string{"x-internal-token": h.callerToken})
 	response, err := h.orderClient.GetOrder(ctx, &orderv1.GetOrderRequest{OrderId: orderID})
 	if err != nil {
 		h.logger.WarnContext(r.Context(), "buyer_order_get_failed", "error", err, "request_id", RequestIDFromContext(r.Context()))
@@ -285,6 +289,7 @@ func (h *BuyerOrderHandler) CancelOrder(w http.ResponseWriter, r *http.Request) 
 	}
 	ctx, cancel := h.grpcContext(r)
 	defer cancel()
+	ctx = clients.WithMetadata(ctx, map[string]string{"x-internal-token": h.callerToken})
 	response, err := h.orderClient.CancelOrder(ctx, &orderv1.CancelOrderRequest{
 		OrderId:    orderID,
 		ReasonCode: reason,

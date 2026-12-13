@@ -78,10 +78,12 @@ func NewRouterWithOptions(ctx context.Context, cfg config.Config, catalog usecas
 	var sellerOrderHandler *SellerOrderHandler
 	if opts.OrderClient != nil {
 		sellerOrderHandler = NewSellerOrderHandler(opts.OrderClient, logger)
+		sellerOrderHandler.callerToken = cfg.OrderCallerToken
 	}
 	var buyerOrderHandler *BuyerOrderHandler
 	if opts.OrderClient != nil {
 		buyerOrderHandler = NewBuyerOrderHandler(opts.OrderClient, opts.UserClient, logger)
+		buyerOrderHandler.callerToken = cfg.OrderCallerToken
 	}
 	var searchHandler *handlers.SearchHandler
 	if opts.SearchClient != nil {

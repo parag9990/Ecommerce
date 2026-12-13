@@ -100,6 +100,7 @@ type Config struct {
 	WishlistHTTPURL          string
 	WishlistHTTPTimeout      time.Duration
 	OrderGRPCAddr            string
+	OrderCallerToken         string
 	PaymentGRPCAddr          string
 	PaymentHTTPURL           string
 	PaymentHTTPTimeout       time.Duration
@@ -377,6 +378,7 @@ func Load(ctx context.Context) (Config, error) {
 		WishlistGRPCAddr:         getenv("WISHLIST_GRPC_ADDR", ""),
 		WishlistHTTPURL:          getenv("WISHLIST_HTTP_URL", "http://wishlist-service:8084"),
 		WishlistHTTPTimeout:      wishlistHTTPTimeout,
+		OrderCallerToken:         getenv("ORDER_GRPC_TRUSTED_CALLER_TOKEN", ""),
 		OrderGRPCAddr:            getenv("ORDER_GRPC_ADDR", ""),
 		PaymentGRPCAddr:          getenv("PAYMENT_GRPC_ADDR", ""),
 		PaymentHTTPURL:           getenv("PAYMENT_HTTP_URL", ""),

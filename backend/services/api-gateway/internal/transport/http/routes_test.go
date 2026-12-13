@@ -567,6 +567,7 @@ func TestSellerOrderRouteBridgesAuthenticatedIdentityToGRPC(t *testing.T) {
 		t.Fatalf("write contract: %v", err)
 	}
 	cfg := authTestConfig(path)
+	cfg.OrderCallerToken = "order-test-token"
 	repo := repository.NewJSONRouteRepository(path)
 	catalog := usecase.NewRouteCatalogService(repo, cfg.APIBasePath)
 	orderClient := &routerOrderClient{
@@ -581,6 +582,9 @@ func TestSellerOrderRouteBridgesAuthenticatedIdentityToGRPC(t *testing.T) {
 				t.Fatalf("fulfillment_filter = %v, want shipped", request.GetFulfillmentFilter())
 			}
 			outgoing, ok := metadata.FromOutgoingContext(ctx)
+			if got := outgoing.Get("x-internal-token"); len(got) != 1 || got[0] != cfg.OrderCallerToken {
+				t.Fatal("order RPC missing configured caller credential")
+			}
 			if !ok || len(outgoing.Get("x-seller-id")) != 1 || outgoing.Get("x-seller-id")[0] != "seller_123" {
 				t.Fatalf("outgoing x-seller-id = %#v", outgoing.Get("x-seller-id"))
 			}

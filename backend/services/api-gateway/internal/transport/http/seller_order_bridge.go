@@ -26,9 +26,10 @@ type sellerOrderRPCClient interface {
 }
 
 type SellerOrderHandler struct {
-	client  sellerOrderRPCClient
-	logger  *slog.Logger
-	timeout time.Duration
+	callerToken string
+	client      sellerOrderRPCClient
+	logger      *slog.Logger
+	timeout     time.Duration
 }
 
 type sellerOrderListResponse struct {
@@ -182,7 +183,7 @@ func (h *SellerOrderHandler) grpcContext(r *http.Request) (context.Context, cont
 	ctx, cancel := context.WithTimeout(r.Context(), h.timeout)
 	ctx = clients.WithRequestMetadata(ctx, RequestIDFromContext(r.Context()))
 	ctx = clients.WithAuthMetadata(ctx)
-	return ctx, cancel
+	return clients.WithMetadata(ctx, map[string]string{"x-internal-token": h.callerToken}), cancel
 }
 
 func sellerOrderListRequestFromQuery(w http.ResponseWriter, r *http.Request) (*orderv1.ListSellerOrdersRequest, bool) {
