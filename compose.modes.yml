@@ -6,6 +6,7 @@ services:
       start_period: 90s
     environment:
       GATEWAY_READY_SERVICES: "${MODE_READY_SERVICES:-}"
+    # The launcher selects the other backends after reading the chosen role.
     depends_on: !override
       auth-service: {condition: service_healthy}
       redis: {condition: service_healthy}

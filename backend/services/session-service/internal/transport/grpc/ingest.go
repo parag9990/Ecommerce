@@ -37,6 +37,7 @@ func (h *Handler) IngestEvent(ctx context.Context, req *sessionv1.IngestEventReq
 	if req.GetCartId() != "" {
 		props["cart_id"] = req.GetCartId()
 	}
+	// Keep the browser ID across visits. The session ID groups only this visit’s events.
 	path := req.GetPageUrl()
 	input := usecase.IngestEventInput{EventType: req.GetEventName(), AnonymousID: req.GetAnonymousId(), SessionID: req.GetSessionId(), OccurredAt: at.UTC(), Path: &path, Properties: props}
 	// The gateway strips browser identity headers and forwards the verified claim.

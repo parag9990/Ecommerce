@@ -103,6 +103,7 @@ func (p *transparentProxy) Handler(_ any, serverStream grpc.ServerStream) error 
 	return nil
 }
 
+// Forward the allowed request metadata and attach the identity checked by the gateway.
 func outgoingProxyContext(ctx context.Context) context.Context {
 	incoming, _ := metadata.FromIncomingContext(ctx)
 	outgoing := filterMetadata(incoming, forwardedRequestMetadata)

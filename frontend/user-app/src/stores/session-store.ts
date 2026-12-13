@@ -27,6 +27,7 @@ export const useSessionStore = create<SessionState>()(
       ...createSession(),
       touchSession: () => set((state) => {
         const now = Date.now();
+        // Older saved sessions have a start time but no last-activity time.
         const previous = state.lastActivityAt ?? Date.parse(state.startedAt);
         if (!Number.isFinite(previous) || now - previous >= 30 * 60_000) {
           return { ...createSession(), lastActivityAt: now };

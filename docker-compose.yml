@@ -53,6 +53,7 @@ services:
       retries: 30
       start_period: 90s
 
+  # Wait for a writable primary before creating collections and indexes.
   init-mongodb-replica:
     image: mongo:8.0
     restart: "no"
@@ -236,6 +237,7 @@ services:
           done < <(find "/workspace/services/$$service/migrations" -type f \( -name '*.up.js' -o -name '*.mongodb.js' \) ! -name '*.down.*' | sort)
         done
 
+  # Session history has its own database and migration scripts.
   migrate-session-mongodb:
     image: mongo:8.0
     restart: "no"

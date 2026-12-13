@@ -33,6 +33,7 @@ def compose(*args, capture=False):
 
 
 def dependencies(services, roots):
+    """Follow Compose dependencies so databases and migration jobs start with the selected screen."""
     selected = set()
     pending = list(roots)
     while pending:
@@ -60,6 +61,7 @@ def main():
         name.removesuffix("-service") for name in selected if name.endswith("-service")
     ))
     running = set(compose("--profile", "*", "ps", "--status", "running", "--services", capture=True).splitlines())
+    # Stop containers from the previous role. Their named volumes keep the saved data.
     extra = sorted(running - selected)
     if extra:
         compose("--profile", "*", "stop", *extra)
