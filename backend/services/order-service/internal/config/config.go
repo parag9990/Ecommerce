@@ -210,9 +210,8 @@ func (c Config) Validate() error {
 	if c.Checkout.IdempotencyTTL <= 0 {
 		return errors.New("ORDER_IDEMPOTENCY_TTL must be greater than zero")
 	}
-	returnURL, err := url.ParseRequestURI(strings.TrimSpace(c.Payment.ReturnURL))
-	if err != nil || returnURL.Scheme != "https" || returnURL.Host == "" {
-		return errors.New("ORDER_PAYMENT_RETURN_URL must be an absolute HTTPS URL")
+	if !usecase.ValidPaymentReturnURL(c.Payment.ReturnURL) {
+		return errors.New("ORDER_PAYMENT_RETURN_URL must use HTTPS or the local User App order history URL")
 	}
 	if len(c.Payment.AllowedCurrencies) == 0 {
 		return errors.New("ORDER_PAYMENT_ALLOWED_CURRENCIES must include at least one currency")

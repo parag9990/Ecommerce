@@ -47,6 +47,16 @@ type InitiateOrderPaymentUsecase struct {
 	logger            *slog.Logger
 }
 
+// ValidPaymentReturnURL allows HTTPS for hosted shops and the local User App's order page for Compose.
+func ValidPaymentReturnURL(value string) bool {
+	value = strings.TrimSpace(value)
+	if value == "http://localhost:3000/account/orders" {
+		return true
+	}
+	u, err := url.ParseRequestURI(value)
+	return err == nil && u.Scheme == "https" && u.Host != ""
+}
+
 func NewInitiateOrderPaymentUsecase(
 	orders PaymentOrderRepository,
 	payments PaymentClient,
@@ -68,9 +78,8 @@ func NewInitiateOrderPaymentUsecase(
 		return nil, errors.New("id generator is required")
 	}
 	returnURL := strings.TrimSpace(config.ReturnURL)
-	parsedReturnURL, err := url.ParseRequestURI(returnURL)
-	if err != nil || parsedReturnURL.Scheme != "https" || parsedReturnURL.Host == "" {
-		return nil, errors.New("payment return URL must be an absolute HTTPS URL")
+	if !ValidPaymentReturnURL(returnURL) {
+		return nil, errors.New("payment return URL must use HTTPS or the local User App order history URL")
 	}
 	if config.InventoryReleaseTimeout <= 0 {
 		return nil, errors.New("payment inventory release timeout must be greater than zero")
