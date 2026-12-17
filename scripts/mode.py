@@ -68,7 +68,14 @@ def main():
     if extra:
         compose("--profile", "*", "stop", *extra)
     if roots:
-        compose("up", "-d", "--build", "--wait", "--wait-timeout", "600", *roots)
+        try:
+            compose("up", "-d", "--build", "--wait", "--wait-timeout", "600", *roots)
+        except subprocess.CalledProcessError:
+            jobs = sorted(name for name in selected
+                          if name.startswith("migrate-") or name == "init-mysql-databases")
+            if jobs:
+                subprocess.run(COMPOSE + ["logs", "--no-color", "--tail", "40", *jobs], cwd=ROOT)
+            raise
         if args.open:
             ports = {"seller-dashboard": 3001, "user-app": 3000, "superadmin-panel": 3003,
                      "session-analytics-dashboard": 3002}
