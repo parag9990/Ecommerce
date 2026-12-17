@@ -60,7 +60,9 @@ def main():
     os.environ["MODE_READY_SERVICES"] = ",".join(sorted(
         name.removesuffix("-service") for name in selected if name.endswith("-service")
     ))
-    running = set(compose("--profile", "*", "ps", "--status", "running", "--services", capture=True).splitlines())
+    output = compose("--profile", "*", "ps", "--status", "running", "--services", capture=True)
+    # Compose may print a blank line or list orphan containers from an older checkout.
+    running = {name for line in output.splitlines() if (name := line.strip()) in services and name}
     # Stop containers from the previous role. Their named volumes keep the saved data.
     extra = sorted(running - selected)
     if extra:
