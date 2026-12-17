@@ -21,19 +21,32 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      MYSQL_PWD: local_password
+      MYSQL_PWD: "${LOCAL_MYSQL_ROOT_PASSWORD:-local_password}"
     volumes:
+      - mysql_socket:/var/run/mysqld
       - ./infra/mysql/init/00-create-databases.sql:/init.sql:ro
     entrypoint: ["/bin/sh", "-ec"]
-    command: ["mysql --protocol=tcp -hmysql -uroot < /init.sql"]
+    command:
+      - |
+        mysql --protocol=socket -uroot < /init.sql
+        mysql --protocol=socket -uroot <<'SQL'
+        CREATE USER IF NOT EXISTS 'ecommerce_app'@'%' IDENTIFIED BY 'local_app_password';
+        GRANT ALL PRIVILEGES ON `auth\_db`.* TO 'ecommerce_app'@'%';
+        GRANT ALL PRIVILEGES ON `user\_db`.* TO 'ecommerce_app'@'%';
+        GRANT ALL PRIVILEGES ON `cms\_db`.* TO 'ecommerce_app'@'%';
+        GRANT ALL PRIVILEGES ON `order\_db`.* TO 'ecommerce_app'@'%';
+        GRANT ALL PRIVILEGES ON `payment\_db`.* TO 'ecommerce_app'@'%';
+        GRANT ALL PRIVILEGES ON `superadmin\_db`.* TO 'ecommerce_app'@'%';
+        SQL
 
   mysql:
     image: mysql:8.4
     <<: *app-defaults
     environment:
-      MYSQL_ROOT_PASSWORD: local_password
+      MYSQL_ROOT_PASSWORD: "${LOCAL_MYSQL_ROOT_PASSWORD:-local_password}"
     ports: ["${MYSQL_PORT:-3306}:3306"]
     volumes:
+      - mysql_socket:/var/run/mysqld
       - mysql_data:/var/lib/mysql
       - ./infra/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
@@ -208,27 +221,27 @@ services:
   migrate-auth:
     <<: *mysql-migration
     volumes: ["./backend/services/auth-service/migrations:/migrations:ro"]
-    command: ["-path=/migrations", "-database=mysql://root:local_password@tcp(mysql:3306)/auth_db?multiStatements=true", "up"]
+    command: ["-path=/migrations", "-database=mysql://ecommerce_app:local_app_password@tcp(mysql:3306)/auth_db?multiStatements=true", "up"]
   migrate-user:
     <<: *mysql-migration
     volumes: ["./backend/services/user-service/migrations:/migrations:ro"]
-    command: ["-path=/migrations", "-database=mysql://root:local_password@tcp(mysql:3306)/user_db?multiStatements=true", "up"]
+    command: ["-path=/migrations", "-database=mysql://ecommerce_app:local_app_password@tcp(mysql:3306)/user_db?multiStatements=true", "up"]
   migrate-order:
     <<: *mysql-migration
     volumes: ["./backend/services/order-service/migrations:/migrations:ro"]
-    command: ["-path=/migrations", "-database=mysql://root:local_password@tcp(mysql:3306)/order_db?multiStatements=true", "up"]
+    command: ["-path=/migrations", "-database=mysql://ecommerce_app:local_app_password@tcp(mysql:3306)/order_db?multiStatements=true", "up"]
   migrate-payment:
     <<: *mysql-migration
     volumes: ["./backend/services/payment-service/migrations:/migrations:ro"]
-    command: ["-path=/migrations", "-database=mysql://root:local_password@tcp(mysql:3306)/payment_db?multiStatements=true", "up"]
+    command: ["-path=/migrations", "-database=mysql://ecommerce_app:local_app_password@tcp(mysql:3306)/payment_db?multiStatements=true", "up"]
   migrate-cms:
     <<: *mysql-migration
     volumes: ["./backend/services/cms-service/migrations:/migrations:ro"]
-    command: ["-path=/migrations", "-database=mysql://root:local_password@tcp(mysql:3306)/cms_db?multiStatements=true", "up"]
+    command: ["-path=/migrations", "-database=mysql://ecommerce_app:local_app_password@tcp(mysql:3306)/cms_db?multiStatements=true", "up"]
   migrate-superadmin:
     <<: *mysql-migration
     volumes: ["./backend/services/superadmin-service/migrations:/migrations:ro"]
-    command: ["-path=/migrations", "-database=mysql://root:local_password@tcp(mysql:3306)/superadmin_db?multiStatements=true", "up"]
+    command: ["-path=/migrations", "-database=mysql://ecommerce_app:local_app_password@tcp(mysql:3306)/superadmin_db?multiStatements=true", "up"]
 
   migrate-mongodb:
     image: mongo:8.0
@@ -275,6 +288,8 @@ services:
     build: {context: ., dockerfile: backend/services/auth-service/Dockerfile}
     <<: *app-defaults
     env_file: [backend/services/auth-service/.env.example]
+    environment:
+      AUTH_MYSQL_DSN: "ecommerce_app:local_app_password@tcp(mysql:3306)/auth_db?parseTime=true&multiStatements=true"
     ports: ["8081:8081"]
     depends_on:
       migrate-auth: {condition: service_completed_successfully}
@@ -291,6 +306,8 @@ services:
     build: {context: ., dockerfile: backend/services/user-service/Dockerfile}
     <<: *app-defaults
     env_file: [backend/services/user-service/.env.example]
+    environment:
+      USER_SERVICE_DATABASE_DSN: "ecommerce_app:local_app_password@tcp(mysql:3306)/user_db?parseTime=true&multiStatements=true"
     ports: ["50052:50052"]
     depends_on:
       migrate-user: {condition: service_completed_successfully}
@@ -398,6 +415,8 @@ services:
     build: {context: ., dockerfile: backend/services/cms-service/Dockerfile}
     <<: *app-defaults
     env_file: [backend/services/cms-service/.env.example]
+    environment:
+      CMS_MYSQL_DSN: "ecommerce_app:local_app_password@tcp(mysql:3306)/cms_db?parseTime=true&multiStatements=true"
     ports:
       - "8087:8087"
       - "50057:9098"
@@ -430,6 +449,8 @@ services:
     build: {context: ., dockerfile: backend/services/order-service/Dockerfile}
     <<: *app-defaults
     env_file: [backend/services/order-service/.env.example]
+    environment:
+      ORDER_MYSQL_DSN: "ecommerce_app:local_app_password@tcp(mysql:3306)/order_db?parseTime=true&multiStatements=true"
     ports: ["8090:8090", "9094:9094"]
     depends_on:
       migrate-order: {condition: service_completed_successfully}
@@ -447,6 +468,8 @@ services:
     build: {context: ., dockerfile: backend/services/payment-service/Dockerfile}
     <<: *app-defaults
     env_file: [backend/services/payment-service/.env.example]
+    environment:
+      PAYMENT_MYSQL_DSN: "ecommerce_app:local_app_password@tcp(mysql:3306)/payment_db?parseTime=true&multiStatements=true"
     ports: ["8091:8080"]
     depends_on:
       migrate-payment: {condition: service_completed_successfully}
@@ -462,6 +485,8 @@ services:
     profiles: ["jobs"]
     entrypoint: ["/app/reconciliation"]
     env_file: [backend/services/payment-service/.env.example]
+    environment:
+      PAYMENT_MYSQL_DSN: "ecommerce_app:local_app_password@tcp(mysql:3306)/payment_db?parseTime=true&multiStatements=true"
     depends_on:
       migrate-payment: {condition: service_completed_successfully}
 
@@ -486,6 +511,8 @@ services:
     build: {context: ., dockerfile: backend/services/superadmin-service/Dockerfile}
     <<: *app-defaults
     env_file: [backend/services/superadmin-service/.env.example]
+    environment:
+      SUPERADMIN_DATABASE_DSN: "ecommerce_app:local_app_password@tcp(mysql:3306)/superadmin_db?parseTime=true&multiStatements=true"
     ports: ["8093:8088"]
     depends_on:
       migrate-superadmin: {condition: service_completed_successfully}
@@ -579,6 +606,7 @@ networks:
     name: ecommerce-local-network
 
 volumes:
+  mysql_socket:
   mysql_data:
   mongodb_data:
   redis_data:
