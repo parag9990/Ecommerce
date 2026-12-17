@@ -9,10 +9,24 @@ x-mysql-migration: &mysql-migration
   restart: "on-failure:5"
   networks: [ecommerce-local-network]
   depends_on:
-    mysql:
-      condition: service_healthy
+    init-mysql-databases:
+      condition: service_completed_successfully
 
 services:
+  init-mysql-databases:
+    image: mysql:8.4
+    restart: "no"
+    networks: [ecommerce-local-network]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_PWD: local_password
+    volumes:
+      - ./infra/mysql/init/00-create-databases.sql:/init.sql:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["mysql --protocol=tcp -hmysql -uroot < /init.sql"]
+
   mysql:
     image: mysql:8.4
     <<: *app-defaults
