@@ -88,3 +88,6 @@ _tmp_*
 *.ts.[0-9]*
 *.tsx.[0-9]*
 *.json.[0-9]*
+
+# Local QA evidence and tracker configuration
+/.qa-local/
