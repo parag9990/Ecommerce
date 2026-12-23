@@ -24,6 +24,29 @@ class GuardTests(unittest.TestCase):
     def test_no_swap_with_ram(self):
         self.assertFalse(laptop.blockers(dict(self.good, swap=0, free_swap=0), 192))
 
+    @patch.object(laptop.time, "sleep")
+    @patch.object(laptop, "swap_out_mib", return_value=0)
+    def test_pressure_recovery(self, swap, sleep):
+        high = dict(self.good, stall=5.98)
+        samples = [high, self.good, self.good, high] + [self.good]*3
+        with patch.object(laptop, "metrics", side_effect=samples) as measure:
+            laptop.check(192)
+            self.assertEqual(measure.call_count, 7)
+
+    @patch.object(laptop.time, "sleep")
+    @patch.object(laptop, "swap_out_mib", return_value=0)
+    def test_sustained_pressure(self, swap, sleep):
+        with patch.object(laptop, "metrics", return_value=dict(self.good, stall=3)):
+            with self.assertRaisesRegex(SystemExit, "three stable"):
+                laptop.check(192)
+            self.assertEqual(sleep.call_count, 30)
+
+    def test_active_swap(self):
+        with patch.object(laptop, "metrics", return_value=self.good), \
+                patch.object(laptop, "swap_out_mib", side_effect=[100, 120]):
+            with self.assertRaisesRegex(SystemExit, "active swap"):
+                laptop.check(192)
+
     def test_lock(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(laptop, "LOCAL", Path(tmp)), \
                 patch.object(laptop, "docker", return_value="desktop-linux"):

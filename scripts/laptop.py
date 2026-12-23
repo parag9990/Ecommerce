@@ -39,15 +39,38 @@ def blockers(m, extra):
     }.items() if not ok]
 
 
+def swap_out_mib():
+    for line in Path("/proc/vmstat").read_text().splitlines():
+        if line.startswith("pswpout "):
+            return int(line.split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2**20
+    raise SystemExit("Missing swap activity counter")
+
+
 def check(extra):
-    for i in range(3):
+    """Allow brief post-start stalls to clear without starting more work."""
+    stable = 0
+    baseline = swap_out_mib()
+    last_hold = []
+    for i in range(31):
         if i:
             time.sleep(1)
         m = metrics()
         reasons = blockers(m, extra)
+        if swap_out_mib() - baseline > 16:
+            reasons.append("active swap-out")
         if reasons:
-            raise SystemExit(f"Hold {reasons}, {m}. Free capacity and retry.")
-    print(m, "incremental allowance MiB", extra, flush=True)
+            if reasons != ["memory pressure"] or "stall" not in m:
+                raise SystemExit(f"Hold {reasons}, {m}. Free capacity and retry.")
+            if not last_hold:
+                print("Waiting for memory pressure to recover", m, flush=True)
+            last_hold = reasons
+            stable = 0
+            continue
+        stable += 1
+        if stable == 3:
+            print(m, "incremental allowance MiB", extra, flush=True)
+            return
+    raise SystemExit(f"Hold {last_hold}. Could not verify three stable samples.")
 
 
 def docker(*args):
