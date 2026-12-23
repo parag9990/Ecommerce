@@ -1,5 +1,7 @@
 # Ecommerce local development and QA
 
+Linux v3 in [MASTER_WORKFLOW.md](docs/engineering/MASTER_WORKFLOW.md) supersedes earlier startup, QA order and scheduling defaults below. UPGRADE & RESUME and RESUME check resources and recover the existing storefront before scaling. RUN starts only the verified daily profile. DEMO uses synthetic seller and buyer records. PAUSE checkpoints owned jobs. STOP stops owned workloads only. Preserve the previous scope limits for read-only commands.
+
 Reference branch is dev in parag9990/Ecommerce. Inspect the actual checkout, branch, status, structure, docs and Compose configuration first. Preserve all local work including untracked files. Never discard changes, delete existing volumes or user data, expose secrets or make real payments. Use only local development and test environments, disposable data and local demo accounts. Never push or deploy without explicit approval.
 
 Execute routine development, dependency checks, troubleshooting and tests yourself. Inspect errors and logs, fix bugs and retest until requested coverage is complete or a genuine blocker requires the user. For each bug reproduce it, identify the cause, fix it, add regression coverage where appropriate, rebuild affected containers, retest in Chrome and verify related flows.
