@@ -4,13 +4,14 @@ import (
 	"bytes"
 	"context"
 	"ecommerce/api-gateway/internal/clients"
-	"google.golang.org/grpc"
 	"io"
 	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
+
+	"google.golang.org/grpc"
 
 	"ecommerce/api-gateway/internal/config"
 	"ecommerce/api-gateway/internal/domain"
@@ -26,7 +27,11 @@ func TestNewServerRejectsPolicyWithUnavailableDownstream(t *testing.T) {
 		Timeout:    time.Second,
 	}
 	listener := bufconn.Listen(1024 * 1024)
-	defer listener.Close()
+	defer func() {
+		if err := listener.Close(); err != nil {
+			t.Errorf("listener.Close: %v", err)
+		}
+	}()
 
 	_, err := NewServer(context.Background(), ServerOptions{
 		Config: config.GRPCWebConfig{
@@ -63,8 +68,23 @@ func TestBrowserRequestReachesDownstream(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go server.Serve()
-	defer server.Shutdown(context.Background())
+	served := make(chan error, 1)
+	go func() { served <- server.Serve() }()
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := server.Shutdown(ctx); err != nil {
+			t.Errorf("shutdown: %v", err)
+		}
+		select {
+		case err := <-served:
+			if err != nil {
+				t.Errorf("serve: %v", err)
+			}
+		case <-ctx.Done():
+			t.Error("server did not stop")
+		}
+	}()
 	url := "http://" + server.Address() + method
 	pre, _ := http.NewRequest(http.MethodOptions, url, nil)
 	pre.Header.Set("Origin", origin)
@@ -75,7 +95,9 @@ func TestBrowserRequestReachesDownstream(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response.Body.Close()
+	if err := response.Body.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if response.Header.Get("Access-Control-Allow-Origin") != origin || response.Header.Get("Access-Control-Allow-Credentials") != "true" {
 		t.Fatalf("invalid preflight: %v", response.Header)
 	}
@@ -87,7 +109,11 @@ func TestBrowserRequestReachesDownstream(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer res.Body.Close()
+	defer func() {
+		if err := res.Body.Close(); err != nil {
+			t.Errorf("res.Body.Close: %v", err)
+		}
+	}()
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		t.Fatal(err)
