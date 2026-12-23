@@ -12,6 +12,7 @@ import (
 
 	gatewayauth "ecommerce/api-gateway/internal/auth"
 	"ecommerce/api-gateway/internal/middleware"
+
 	searchv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/search/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

@@ -12,6 +12,7 @@ import (
 	"ecommerce/api-gateway/internal/authctx"
 	"ecommerce/api-gateway/internal/clients"
 	"ecommerce/api-gateway/internal/middleware"
+
 	userv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/user/v1"
 	sharedvalidation "github.com/parag/ecommerce/backend/shared/validation"
 	"google.golang.org/grpc/metadata"
