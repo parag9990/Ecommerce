@@ -29,7 +29,9 @@ test('intent replay, capture, restart and refund limits', {timeout: 20000}, asyn
     if (child && child.exitCode === null && !child.signalCode) {
       const done = once(child, 'exit')
       child.kill()
-      await done
+      const [code, signal] = await done
+      assert.equal(signal, null)
+      assert.equal(code, 0)
     }
   }
   t.after(async () => {

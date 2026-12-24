@@ -20,7 +20,7 @@ function load(kind) {
 const intents = load('intent')
 const refunds = load('refund')
 for (const [requestKey, intent] of intents) {
-  if (intent.status === 'requires_action') setTimeout(capture, 3000, requestKey, intent)
+  if (intent.status === 'requires_action') setTimeout(capture, 3000, requestKey, intent).unref()
 }
 
 async function capture(requestKey, intent, attempt = 0) {
@@ -42,10 +42,10 @@ async function capture(requestKey, intent, attempt = 0) {
       return
     }
   } catch { console.error('local webhook unavailable') }
-  if (attempt < 4) setTimeout(capture, 3000, requestKey, intent, attempt + 1)
+  if (attempt < 4) setTimeout(capture, 3000, requestKey, intent, attempt + 1).unref()
 }
 
-http.createServer(async (req,res) => {
+const server = http.createServer(async (req,res) => {
   if (req.url === '/health') return res.end('ok')
   const idempotency = req.headers['idempotency-key']
   if (req.method !== 'POST' || !['/v1/payment_intents','/v1/refunds'].includes(req.url) || !idempotency)
@@ -97,8 +97,16 @@ http.createServer(async (req,res) => {
     intent = {id:'pi_' + randomUUID().replaceAll('-',''), amount, currency, metadata, status:'requires_action'}
     save.run('intent', idempotency, JSON.stringify(intent))
     intents.set(idempotency,intent)
-    setTimeout(capture, 3000, idempotency, intent)
+    setTimeout(capture, 3000, idempotency, intent).unref()
   }
   res.writeHead(200,{'Content-Type':'application/json'})
   res.end(JSON.stringify({...intent,client_secret:'mock_' + intent.id}))
 }).listen(8181,'127.0.0.1')
+// Node runs as PID 1 in the QA container. Stop accepting requests and let
+// active writes finish. Unsent captures resume from the ledger at startup.
+function shutdown() {
+  server.close()
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)
+process.once('beforeExit', () => db.close())
