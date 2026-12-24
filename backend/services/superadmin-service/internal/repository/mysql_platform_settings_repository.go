@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/superadmin-service/internal/domain"
 )
 
@@ -40,7 +42,7 @@ func (r *MySQLPlatformSettingsRepository) ListSettings(ctx context.Context) ([]d
 	if err != nil {
 		return nil, fmt.Errorf("list platform settings: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	settings := make([]domain.PlatformSetting, 0)
 	for rows.Next() {

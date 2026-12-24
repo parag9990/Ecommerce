@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/config"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/observability"
@@ -17,7 +19,7 @@ func TestAdminServerExposesHealthAndMetrics(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	server := newAdminServer(config.HTTPConfig{
 		Address:           ":0",

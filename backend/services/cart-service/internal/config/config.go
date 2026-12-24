@@ -184,7 +184,7 @@ func (c Config) Validate() error {
 		return errors.New("CART_REDIS_DB must be greater than or equal to zero")
 	}
 	if c.Redis.DialTimeout <= 0 || c.Redis.ReadTimeout <= 0 || c.Redis.WriteTimeout <= 0 || c.Redis.PingTimeout <= 0 {
-		return errors.New("Redis timeouts must be greater than zero")
+		return errors.New("redis timeouts must be greater than zero")
 	}
 	if strings.TrimSpace(c.Product.BaseURL) == "" {
 		return errors.New("CART_PRODUCT_BASE_URL or PRODUCT_SERVICE_BASE_URL is required")

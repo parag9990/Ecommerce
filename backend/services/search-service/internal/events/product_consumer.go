@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	amqp "github.com/rabbitmq/amqp091-go"
 
 	"github.com/example/ecommerce-platform/backend/services/search-service/internal/domain"
@@ -116,13 +118,13 @@ func (c *RabbitMQProductConsumer) runOnce(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("connect rabbitmq: %w", err)
 	}
-	defer conn.Close()
+	defer cleanup.Close(conn)
 
 	channel, err := conn.Channel()
 	if err != nil {
 		return fmt.Errorf("open rabbitmq channel: %w", err)
 	}
-	defer channel.Close()
+	defer cleanup.Close(channel)
 
 	if err := c.setupTopology(channel); err != nil {
 		return err

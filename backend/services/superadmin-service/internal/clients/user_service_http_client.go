@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/superadmin-service/internal/domain"
 	"ecommerce/superadmin-service/internal/logging"
 )
@@ -144,12 +146,12 @@ func (c *HTTPUserServiceClient) do(ctx context.Context, method string, endpoint 
 		c.logger.Warn(ctx, "user service request failed", "method", method, "endpoint", endpoint, "request_id", actor.RequestID, "error", err)
 		return domain.NewDownstreamUnavailable("user service is unavailable", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		if out == nil {
-			io.Copy(io.Discard, resp.Body)
-			return nil
+			_, err := io.Copy(io.Discard, resp.Body)
+			return err
 		}
 		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
 			return domain.NewDownstreamUnavailable("user service returned an invalid response", err)

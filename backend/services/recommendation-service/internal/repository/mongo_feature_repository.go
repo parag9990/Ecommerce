@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/recommendation-service/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -66,7 +68,7 @@ func (r *MongoFeatureRepository) Ping(ctx context.Context) error {
 		return fmt.Errorf("%w: mongo repository is not configured", domain.ErrRecommendationStorage)
 	}
 	if err := r.db.Client().Ping(ctx, readpref.Primary()); err != nil {
-		return fmt.Errorf("%w: ping mongo: %v", domain.ErrRecommendationStorage, err)
+		return fmt.Errorf("%w: ping mongo: %w", domain.ErrRecommendationStorage, err)
 	}
 	return nil
 }
@@ -80,7 +82,7 @@ func (r *MongoFeatureRepository) EnsureIndexes(ctx context.Context) error {
 		collection := r.db.Collection(collectionName)
 		names, err := collection.Indexes().CreateMany(ctx, models)
 		if err != nil {
-			return fmt.Errorf("%w: ensure %s indexes: %v", domain.ErrRecommendationStorage, collectionName, err)
+			return fmt.Errorf("%w: ensure %s indexes: %w", domain.ErrRecommendationStorage, collectionName, err)
 		}
 		r.logger.InfoContext(ctx, "recommendation.mongo.indexes_ensured",
 			slog.String("collection", collectionName),
@@ -101,7 +103,7 @@ func (r *MongoFeatureRepository) InsertInteraction(ctx context.Context, interact
 		if mongo.IsDuplicateKeyError(err) {
 			return domain.InteractionInsertResult{Duplicate: true}, nil
 		}
-		return domain.InteractionInsertResult{}, fmt.Errorf("%w: insert user interaction: %v", domain.ErrRecommendationStorage, err)
+		return domain.InteractionInsertResult{}, fmt.Errorf("%w: insert user interaction: %w", domain.ErrRecommendationStorage, err)
 	}
 	return domain.InteractionInsertResult{}, nil
 }
@@ -119,13 +121,13 @@ func (r *MongoFeatureRepository) ListEligibleProductFeatures(ctx context.Context
 	}
 	cursor, err := r.productFeatures.Find(ctx, filter)
 	if err != nil {
-		return nil, fmt.Errorf("%w: list eligible product features: %v", domain.ErrRecommendationStorage, err)
+		return nil, fmt.Errorf("%w: list eligible product features: %w", domain.ErrRecommendationStorage, err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var features []domain.ProductFeature
 	if err := cursor.All(ctx, &features); err != nil {
-		return nil, fmt.Errorf("%w: decode eligible product features: %v", domain.ErrRecommendationStorage, err)
+		return nil, fmt.Errorf("%w: decode eligible product features: %w", domain.ErrRecommendationStorage, err)
 	}
 	return features, nil
 }
@@ -154,7 +156,7 @@ func (r *MongoFeatureRepository) GetRecommendationSet(ctx context.Context, conte
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return domain.RecommendationSet{}, fmt.Errorf("%w: context_key=%s strategy_id=%s", domain.ErrRecommendationSetNotFound, contextKey, strategyID)
 		}
-		return domain.RecommendationSet{}, fmt.Errorf("%w: get recommendation set: %v", domain.ErrRecommendationStorage, err)
+		return domain.RecommendationSet{}, fmt.Errorf("%w: get recommendation set: %w", domain.ErrRecommendationStorage, err)
 	}
 	if err := set.Validate(); err != nil {
 		return domain.RecommendationSet{}, err
@@ -184,7 +186,7 @@ func (r *MongoFeatureRepository) UpsertRecommendationSet(ctx context.Context, se
 		{Key: "$setOnInsert", Value: bson.D{{Key: "_id", Value: set.ID}}},
 	}
 	if _, err := r.recommendationSets.UpdateOne(ctx, filter, update, options.UpdateOne().SetUpsert(true)); err != nil {
-		return fmt.Errorf("%w: upsert recommendation set: %v", domain.ErrRecommendationStorage, err)
+		return fmt.Errorf("%w: upsert recommendation set: %w", domain.ErrRecommendationStorage, err)
 	}
 	return nil
 }

@@ -53,12 +53,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          failed=0
           while IFS= read -r module; do
             directory="$(dirname "$module")"
             echo "::group::$directory"
-            (cd "$directory" && golangci-lint run ./...)
+            (cd "$directory" && golangci-lint run ./...) || failed=1
             echo "::endgroup::"
           done < <(find backend -name go.mod -not -path '*/vendor/*' | sort)
+          exit "$failed"
 
   frontend:
     runs-on: ubuntu-latest
@@ -128,6 +130,20 @@ jobs:
           push: false
           load: true
           tags: ecommerce-ci:${{ strategy.job-index }}
+      - name: Verify analytics runs without root and serves its health endpoint
+        if: matrix.dockerfile == 'frontend/session-analytics-dashboard/Dockerfile'
+        run: |
+          set -euo pipefail
+          image="ecommerce-ci:${{ strategy.job-index }}"
+          cid=$(docker run -d --network none --add-host api-gateway:127.0.0.1 "$image")
+          trap 'docker rm -f "$cid"' EXIT
+          test "$(docker exec "$cid" id -u)" -ne 0
+          for attempt in {1..10}; do
+            if docker exec "$cid" wget -qO- http://127.0.0.1:8080/healthz | grep -qx ok; then exit 0; fi
+            sleep 1
+          done
+          docker logs "$cid"
+          exit 1
       - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
           image-ref: ecommerce-ci:${{ strategy.job-index }}

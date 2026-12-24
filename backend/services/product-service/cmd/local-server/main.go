@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
@@ -28,7 +30,7 @@ func main() {
 		logger.Error("product.local.mongo_connect_failed", "error", err)
 		os.Exit(1)
 	}
-	defer client.Disconnect(context.Background())
+	defer cleanup.WithContext(client.Disconnect, context.Background())
 
 	probeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	if err := client.Ping(probeCtx, nil); err != nil {
