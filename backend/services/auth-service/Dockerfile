@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-ARG GO_VERSION=1.26.4
+ARG GO_VERSION=1.26.12
 FROM golang:${GO_VERSION}-alpine AS build
 RUN apk add --no-cache openssl
 WORKDIR /src
@@ -14,7 +14,7 @@ RUN mkdir -p /out/keys && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bit
 
 # Only the compiled programs and runtime files go into the final image.
 FROM alpine:3.21
-RUN addgroup -S app && adduser -S -G app app
+RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client && addgroup -S app && adduser -S -G app app
 WORKDIR /app
 COPY --from=build /out/service /app/service
 COPY --from=build /out/keys /app/keys

@@ -53,12 +53,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          failed=0
           while IFS= read -r module; do
             directory="$(dirname "$module")"
             echo "::group::$directory"
-            (cd "$directory" && golangci-lint run ./...)
+            (cd "$directory" && golangci-lint run ./...) || failed=1
             echo "::endgroup::"
           done < <(find backend -name go.mod -not -path '*/vendor/*' | sort)
+          exit "$failed"
 
   frontend:
     runs-on: ubuntu-latest
