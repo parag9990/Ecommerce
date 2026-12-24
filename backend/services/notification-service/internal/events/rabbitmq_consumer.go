@@ -162,7 +162,12 @@ func (c *RabbitConsumer) Run(ctx context.Context, queues QueueNames) error {
 }
 
 func (c *RabbitConsumer) consumeQueue(ctx context.Context, queue string) error {
-	deliveries, err := c.channel.ConsumeWithContext(ctx, queue, "", false, false, false, false, nil)
+	// Run exits on ctx.Done. The owner closes the channel after workers return.
+	// ConsumeWithContext races asynchronous AMQP Cancel RPCs against that Close.
+	if ctx.Err() != nil {
+		return nil
+	}
+	deliveries, err := c.channel.Consume(queue, "", false, false, false, false, nil)
 	if err != nil {
 		return fmt.Errorf("consume notification queue %q: %w", queue, err)
 	}
