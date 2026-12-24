@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cart-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/cart-service/internal/usecase"
 )
@@ -25,7 +27,7 @@ func TestHandleSchemaReturnsCollectionSpec(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET schema error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
@@ -54,7 +56,7 @@ func TestHandleBootstrapSchemaRequiresPost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET bootstrap error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusMethodNotAllowed {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusMethodNotAllowed)
 	}
@@ -93,7 +95,7 @@ func TestHandleAddItemReturnsUpdatedCart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST add item error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
@@ -138,7 +140,7 @@ func TestHandleGetCartReturnsActiveCart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET cart error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
@@ -171,7 +173,7 @@ func TestHandleGetCartReturnsEmptyCartWhenMissing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET cart error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
@@ -196,7 +198,7 @@ func TestHandleAddItemRequiresOwner(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST add item error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusUnauthorized)
 	}
@@ -235,7 +237,7 @@ func TestHandleUpdateItemReturnsUpdatedCart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PATCH update item error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
@@ -267,7 +269,7 @@ func TestHandleUpdateItemMapsItemNotFound(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PATCH update item error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusNotFound)
 	}
@@ -305,7 +307,7 @@ func TestHandleRemoveItemReturnsUpdatedCart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DELETE remove item error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
@@ -336,7 +338,7 @@ func TestHandleRemoveItemRequiresItemID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DELETE remove item error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
 	}
@@ -360,7 +362,7 @@ func TestHandleRemoveItemMapsCartNotFound(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DELETE remove item error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusNotFound)
 	}
@@ -384,7 +386,7 @@ func TestHandleRemoveItemMapsCartExpired(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DELETE remove item error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusConflict)
 	}
@@ -422,7 +424,7 @@ func TestHandleApplyCouponPreviewReturnsPreview(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST coupon preview error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
@@ -454,7 +456,7 @@ func TestHandleApplyCouponPreviewMapsCouponCodeRequired(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST coupon preview error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
 	}
@@ -494,7 +496,7 @@ func TestHandleMergeGuestCartReturnsMergedCart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST merge cart error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
@@ -527,7 +529,7 @@ func TestHandleMergeGuestCartMapsGuestCartIDRequired(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST merge cart error = %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
 	}

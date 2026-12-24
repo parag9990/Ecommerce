@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/session-service/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -261,7 +263,7 @@ func (r *MongoHeatmapRepository) ListHeatmapPoints(ctx context.Context, filter d
 	if err != nil {
 		return nil, fmt.Errorf("list heatmap points: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	points := make([]domain.HeatmapPoint, 0)
 	for cursor.Next(ctx) {

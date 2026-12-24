@@ -31,7 +31,7 @@ func (s *RedisProcessedEventStore) WasProcessed(ctx context.Context, eventID str
 	}
 	processed, err := s.redis.Exists(ctx, processedEventKey(eventID))
 	if err != nil {
-		return false, fmt.Errorf("%w: check event %q: %v", domain.ErrProcessedEventUnavailable, eventID, err)
+		return false, fmt.Errorf("%w: check event %q: %w", domain.ErrProcessedEventUnavailable, eventID, err)
 	}
 	return processed, nil
 }
@@ -42,7 +42,7 @@ func (s *RedisProcessedEventStore) MarkProcessed(ctx context.Context, eventID st
 		return fmt.Errorf("%w: event_id is required", domain.ErrInvalidProductEvent)
 	}
 	if _, err := s.redis.SetNX(ctx, processedEventKey(eventID), "1", s.ttl); err != nil {
-		return fmt.Errorf("%w: mark event %q: %v", domain.ErrProcessedEventUnavailable, eventID, err)
+		return fmt.Errorf("%w: mark event %q: %w", domain.ErrProcessedEventUnavailable, eventID, err)
 	}
 	return nil
 }

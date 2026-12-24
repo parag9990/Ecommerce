@@ -32,14 +32,14 @@ func (r *TypesenseCollectionRepository) EnsureCollection(ctx context.Context, co
 	if _, err := r.client.Collection(collection.Name).Retrieve(ctx); err == nil {
 		return nil
 	} else if !isTypesenseStatus(err, http.StatusNotFound) {
-		return fmt.Errorf("%w: retrieve collection %q: %v", domain.ErrSchemaUnavailable, collection.Name, err)
+		return fmt.Errorf("%w: retrieve collection %q: %w", domain.ErrSchemaUnavailable, collection.Name, err)
 	}
 
 	if _, err := r.client.Collections().Create(ctx, toTypesenseCollectionSchema(collection)); err != nil {
 		if isTypesenseStatus(err, http.StatusConflict) {
 			return nil
 		}
-		return fmt.Errorf("%w: create collection %q: %v", domain.ErrSchemaUnavailable, collection.Name, err)
+		return fmt.Errorf("%w: create collection %q: %w", domain.ErrSchemaUnavailable, collection.Name, err)
 	}
 	return nil
 }
@@ -65,13 +65,13 @@ func (r *TypesenseCollectionRepository) EnsureAliasedCollection(ctx context.Cont
 		return strings.TrimSpace(resolved.CollectionName), nil
 	}
 	if !isTypesenseStatus(err, http.StatusNotFound) {
-		return "", fmt.Errorf("%w: resolve collection alias %q: %v", domain.ErrSchemaUnavailable, alias, err)
+		return "", fmt.Errorf("%w: resolve collection alias %q: %w", domain.ErrSchemaUnavailable, alias, err)
 	}
 
 	if _, err := r.client.Collection(alias).Retrieve(ctx); err == nil {
 		return alias, nil
 	} else if !isTypesenseStatus(err, http.StatusNotFound) {
-		return "", fmt.Errorf("%w: retrieve legacy collection %q: %v", domain.ErrSchemaUnavailable, alias, err)
+		return "", fmt.Errorf("%w: retrieve legacy collection %q: %w", domain.ErrSchemaUnavailable, alias, err)
 	}
 
 	if now.IsZero() {
@@ -89,7 +89,7 @@ func (r *TypesenseCollectionRepository) EnsureAliasedCollection(ctx context.Cont
 		if resolveErr == nil && resolved != nil && strings.TrimSpace(resolved.CollectionName) != "" {
 			return strings.TrimSpace(resolved.CollectionName), nil
 		}
-		return "", fmt.Errorf("%w: create collection alias %q: %v", domain.ErrSchemaUnavailable, alias, err)
+		return "", fmt.Errorf("%w: create collection alias %q: %w", domain.ErrSchemaUnavailable, alias, err)
 	}
 	return target, nil
 }

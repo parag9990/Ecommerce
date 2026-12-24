@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/go-sql-driver/mysql"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/domain"
@@ -15,7 +17,7 @@ func TestMySQLSellerRepositoryCreateSellerProfileDuplicate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLSellerRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -74,7 +76,7 @@ func TestMySQLSellerRepositoryAddKYCDocumentMissingSeller(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLSellerRepository(db, WithLogger(testLogger()))
 	if err != nil {

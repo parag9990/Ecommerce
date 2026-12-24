@@ -42,7 +42,11 @@ func main() {
 		logger.Error("auth.mysql.open_failed", slog.String("error", err.Error()))
 		os.Exit(1)
 	}
-	defer db.Close()
+	defer func() {
+		if err := db.Close(); err != nil {
+			logger.Warn("auth.mysql.close_failed")
+		}
+	}()
 
 	pingCtx, cancelPing := context.WithTimeout(ctx, 5*time.Second)
 	defer cancelPing()
@@ -90,13 +94,21 @@ func main() {
 		logger.Error("auth.notification_client.init_failed", slog.String("error", err.Error()))
 		os.Exit(1)
 	}
-	defer notificationConn.Close()
+	defer func() {
+		if err := notificationConn.Close(); err != nil {
+			logger.Warn("auth.notification.close_failed")
+		}
+	}()
 	userClient, userConn, err := clients.DialGRPCUserClient(cfg.User.GRPCAddress, cfg.User.Timeout)
 	if err != nil {
 		logger.Error("auth.user_client.init_failed", slog.String("error", err.Error()))
 		os.Exit(1)
 	}
-	defer userConn.Close()
+	defer func() {
+		if err := userConn.Close(); err != nil {
+			logger.Warn("auth.user.close_failed")
+		}
+	}()
 
 	credentialRepo, err := repository.NewMySQLCredentialRepository(db)
 	if err != nil {

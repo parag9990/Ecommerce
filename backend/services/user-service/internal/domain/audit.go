@@ -62,11 +62,6 @@ func validateSoftDeleteFields(v *validationCollector, audit SoftDeleteFields, cr
 	}
 }
 
-func validateMutationAudit(v *validationCollector, audit MutationAudit) {
-	validateRequiredAuditID(v, "actor_id", audit.ActorID)
-	validateTimestamp(v, "updated_at", audit.At)
-}
-
 func validateRequiredAuditID(v *validationCollector, field string, value string) {
 	value = trim(value)
 	if value == "" {

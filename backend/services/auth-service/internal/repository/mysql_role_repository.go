@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/example/ecommerce-platform/backend/services/auth-service/internal/domain"
@@ -31,7 +32,11 @@ func (r *MySQLRoleRepository) ActiveRoles(ctx context.Context, accountID string)
 	if err != nil {
 		return nil, fmt.Errorf("query active roles: %w", err)
 	}
-	defer rows.Close()
+	defer func() {
+		if err := rows.Close(); err != nil {
+			slog.Warn("auth.role_rows.close_failed")
+		}
+	}()
 
 	var roles []string
 	for rows.Next() {
@@ -184,7 +189,11 @@ func (r *MySQLRoleRepository) GetRoleAssignments(ctx context.Context, accountID 
 	if err != nil {
 		return nil, fmt.Errorf("query role assignments: %w", err)
 	}
-	defer rows.Close()
+	defer func() {
+		if err := rows.Close(); err != nil {
+			slog.Warn("auth.role_rows.close_failed")
+		}
+	}()
 
 	var assignments []domain.RoleAssignment
 	for rows.Next() {

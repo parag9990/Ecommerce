@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/usecase"
 )
@@ -183,7 +185,7 @@ WHERE seller_id = ?`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	campaigns := make([]domain.Campaign, 0, limit)
 	for rows.Next() {

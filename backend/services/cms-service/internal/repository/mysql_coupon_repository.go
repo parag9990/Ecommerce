@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/usecase"
 )
@@ -241,7 +243,7 @@ WHERE 1 = 1`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	coupons := make([]domain.Coupon, 0, limit)
 	for rows.Next() {
@@ -267,7 +269,7 @@ ORDER BY id ASC`
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	rules := make([]domain.CouponRule, 0)
 	for rows.Next() {
@@ -297,8 +299,7 @@ func (r *MySQLCouponRepository) CountUserRedemptions(ctx context.Context, coupon
 	return count, err
 }
 
-func (r *MySQLCouponRepository) InsertRedemption(ctx context.Context, redemption domain.CouponRedemption, coupon domain.Coupon) error {
-	coupon = coupon.Normalized()
+func (r *MySQLCouponRepository) InsertRedemption(ctx context.Context, redemption domain.CouponRedemption, _ domain.Coupon) error {
 	redemption.CouponID = strings.TrimSpace(redemption.CouponID)
 	redemption.OrderID = strings.TrimSpace(redemption.OrderID)
 	redemption.UserID = strings.TrimSpace(redemption.UserID)

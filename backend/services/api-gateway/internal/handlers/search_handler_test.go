@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	gatewayauth "ecommerce/api-gateway/internal/auth"
+
 	"github.com/golang-jwt/jwt/v5"
 	searchv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/search/v1"
 	"google.golang.org/grpc"

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/domain"
 )
 
@@ -82,7 +84,7 @@ func (r *MySQLOutboxRepository) LockPendingOutboxEvents(ctx context.Context, lim
 	if err != nil {
 		return nil, databaseUnavailable("query pending order outbox events", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	events := make([]domain.OutboxEvent, 0, limit)
 	for rows.Next() {

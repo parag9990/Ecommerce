@@ -79,7 +79,7 @@ func (r *TypesenseAutocompleteRepository) ProductPrefixCandidates(ctx context.Co
 
 	result, err := r.client.Collection(r.productsCollection).Documents().Search(ctx, params)
 	if err != nil {
-		return nil, fmt.Errorf("%w: autocomplete product prefix: %v", domain.ErrSearchBackendUnavailable, err)
+		return nil, fmt.Errorf("%w: autocomplete product prefix: %w", domain.ErrSearchBackendUnavailable, err)
 	}
 	return mapProductAutocompleteCandidates(result), nil
 }
@@ -109,7 +109,7 @@ func (r *TypesenseAutocompleteRepository) PopularQueryCandidates(ctx context.Con
 
 	result, err := r.client.Collection(r.popularQueriesCollection).Documents().Search(ctx, params)
 	if err != nil {
-		return nil, fmt.Errorf("%w: autocomplete popular queries: %v", domain.ErrSearchBackendUnavailable, err)
+		return nil, fmt.Errorf("%w: autocomplete popular queries: %w", domain.ErrSearchBackendUnavailable, err)
 	}
 	return mapPopularQueryCandidates(result), nil
 }

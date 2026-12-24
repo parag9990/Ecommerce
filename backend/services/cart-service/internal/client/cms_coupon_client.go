@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cart-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/cart-service/internal/usecase"
 )
@@ -77,12 +79,12 @@ func (c *HTTPCouponValidator) ValidateCoupon(ctx context.Context, req usecase.Co
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
-		return nil, fmt.Errorf("%w: marshal coupon validation request: %v", domain.ErrCouponPreviewUnavailable, err)
+		return nil, fmt.Errorf("%w: marshal coupon validation request: %w", domain.ErrCouponPreviewUnavailable, err)
 	}
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.validationURL(), bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("%w: build coupon validation request: %v", domain.ErrCouponPreviewUnavailable, err)
+		return nil, fmt.Errorf("%w: build coupon validation request: %w", domain.ErrCouponPreviewUnavailable, err)
 	}
 	httpReq.Header.Set("Accept", "application/json")
 	httpReq.Header.Set("Content-Type", "application/json")
@@ -90,9 +92,9 @@ func (c *HTTPCouponValidator) ValidateCoupon(ctx context.Context, req usecase.Co
 
 	resp, err := c.client.Do(httpReq)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", domain.ErrCouponPreviewUnavailable, err)
+		return nil, fmt.Errorf("%w: %w", domain.ErrCouponPreviewUnavailable, err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("%w: cms status=%d", domain.ErrCouponPreviewUnavailable, resp.StatusCode)
@@ -100,7 +102,7 @@ func (c *HTTPCouponValidator) ValidateCoupon(ctx context.Context, req usecase.Co
 
 	responseBody, err := io.ReadAll(io.LimitReader(resp.Body, couponValidationResponseLimitBytes))
 	if err != nil {
-		return nil, fmt.Errorf("%w: read coupon validation response: %v", domain.ErrCouponPreviewUnavailable, err)
+		return nil, fmt.Errorf("%w: read coupon validation response: %w", domain.ErrCouponPreviewUnavailable, err)
 	}
 	result, err := decodeCouponValidationResult(responseBody)
 	if err != nil {
@@ -158,7 +160,7 @@ type couponValidationEnvelope struct {
 func decodeCouponValidationResult(body []byte) (*usecase.CouponValidationResult, error) {
 	var envelope couponValidationEnvelope
 	if err := json.Unmarshal(body, &envelope); err != nil {
-		return nil, fmt.Errorf("%w: decode coupon validation response: %v", domain.ErrCouponPreviewUnavailable, err)
+		return nil, fmt.Errorf("%w: decode coupon validation response: %w", domain.ErrCouponPreviewUnavailable, err)
 	}
 	source := &envelope
 	switch {

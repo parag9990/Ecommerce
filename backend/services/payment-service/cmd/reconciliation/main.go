@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/payment-service/internal/config"
 	"github.com/example/ecommerce-platform/backend/services/payment-service/internal/events"
 	"github.com/example/ecommerce-platform/backend/services/payment-service/internal/provider/settlement"
@@ -64,7 +66,7 @@ func run(logger *slog.Logger, args []string, now time.Time) error {
 	if err != nil {
 		return fmt.Errorf("open mysql: %w", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 	db.SetMaxOpenConns(cfg.Database.MaxOpenConns)
 	db.SetMaxIdleConns(cfg.Database.MaxIdleConns)
 	db.SetConnMaxLifetime(cfg.Database.ConnMaxLifetime)
