@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/authctx"
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/usecase"
 	orderv1 "github.com/example/ecommerce-platform/backend/shared/gen/go/ecommerce/order/v1"
@@ -77,7 +79,7 @@ func ListenAndServe(ctx context.Context, address string, server *grpc.Server) er
 	if err != nil {
 		return err
 	}
-	defer listener.Close()
+	defer cleanup.Close(listener)
 	return Serve(ctx, listener, server)
 }
 

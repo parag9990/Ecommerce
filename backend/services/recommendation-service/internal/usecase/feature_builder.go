@@ -91,7 +91,7 @@ func (s *FeatureBuilderService) ApplyInteractions(ctx context.Context, interacti
 			s.metrics.RecordFeatureUpdateError(errorType(err))
 			s.metrics.ObserveFeatureJobDuration(domain.FeatureJobTypeIncremental, duration)
 		}
-		return domain.FeatureBuildResult{}, fmt.Errorf("%w: apply interaction features: %v", domain.ErrRecommendationStorage, err)
+		return domain.FeatureBuildResult{}, fmt.Errorf("%w: apply interaction features: %w", domain.ErrRecommendationStorage, err)
 	}
 	s.recordSuccessMetrics(domain.FeatureJobTypeIncremental, result.Stats, duration)
 	if s.metrics != nil && result.Applied > 0 {
@@ -195,7 +195,7 @@ func (s *FeatureBuilderService) RebuildProductWindows(ctx context.Context) (doma
 			s.metrics.RecordFeatureUpdateError(errorType(err))
 			s.metrics.ObserveFeatureJobDuration(domain.FeatureJobTypeWindowRebuild, duration)
 		}
-		return domain.FeatureJobStats{}, fmt.Errorf("%w: rebuild product feature windows: %v", domain.ErrRecommendationStorage, err)
+		return domain.FeatureJobStats{}, fmt.Errorf("%w: rebuild product feature windows: %w", domain.ErrRecommendationStorage, err)
 	}
 	s.recordSuccessMetrics(domain.FeatureJobTypeWindowRebuild, stats, duration)
 	s.logger.InfoContext(ctx, "recommendation.feature_builder.window_rebuilt",

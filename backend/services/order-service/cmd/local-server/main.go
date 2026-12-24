@@ -14,6 +14,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	_ "github.com/go-sql-driver/mysql"
 )
 
@@ -27,7 +29,7 @@ func main() {
 		logger.Error("order.local.mysql_open_failed", "error", err)
 		os.Exit(1)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 	probeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	if err := db.PingContext(probeCtx); err != nil {
 		cancel()

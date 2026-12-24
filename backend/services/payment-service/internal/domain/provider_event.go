@@ -10,9 +10,7 @@ type ProviderEventMapping struct {
 
 func ProviderEventMappings() []ProviderEventMapping {
 	mappings := make([]ProviderEventMapping, 0, len(providerEventMappings))
-	for _, mapping := range providerEventMappings {
-		mappings = append(mappings, mapping)
-	}
+	mappings = append(mappings, providerEventMappings...)
 	return mappings
 }
 

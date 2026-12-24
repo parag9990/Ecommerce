@@ -23,7 +23,7 @@ type PrometheusObserver struct {
 
 func NewPrometheusObserver(registerer prometheus.Registerer) (*PrometheusObserver, error) {
 	if registerer == nil {
-		return nil, fmt.Errorf("Prometheus registerer is required")
+		return nil, fmt.Errorf("a Prometheus registerer is required")
 	}
 	observer := &PrometheusObserver{
 		events: prometheus.NewCounterVec(prometheus.CounterOpts{

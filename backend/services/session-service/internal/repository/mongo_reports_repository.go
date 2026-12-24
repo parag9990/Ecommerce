@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/session-service/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -82,7 +84,7 @@ func (r *MongoReportsRepository) aggregateReport(ctx context.Context, query doma
 	if err != nil {
 		return domain.TabularReport{}, err
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	rows := make([][]string, 0)
 	for cursor.Next(ctx) {
@@ -115,7 +117,7 @@ func (r *MongoReportsRepository) activeSessionsReport(ctx context.Context, query
 	if err != nil {
 		return domain.TabularReport{}, err
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 	rows := make([][]string, 0)
 	for cursor.Next(ctx) {
 		var session domain.Session
@@ -140,7 +142,7 @@ func (r *MongoReportsRepository) journeyReport(ctx context.Context, query domain
 	if err != nil {
 		return domain.TabularReport{}, err
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 	rows := make([][]string, 0)
 	for cursor.Next(ctx) {
 		var summary domain.JourneySummary
@@ -161,7 +163,7 @@ func (r *MongoReportsRepository) heatmapReport(ctx context.Context, query domain
 	if err != nil {
 		return domain.TabularReport{}, err
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 	rows := make([][]string, 0)
 	for cursor.Next(ctx) {
 		var point domain.HeatmapPoint
@@ -180,7 +182,7 @@ func (r *MongoReportsRepository) retentionReport(ctx context.Context, query doma
 	if err != nil {
 		return domain.TabularReport{}, err
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 	rows := make([][]string, 0)
 	for cursor.Next(ctx) {
 		var aggregate domain.RetentionAggregate
@@ -207,7 +209,7 @@ func (r *MongoReportsRepository) ListSchedules(ctx context.Context, limit int) (
 	if err != nil {
 		return nil, err
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 	var items []domain.ReportSchedule
 	if err := cursor.All(ctx, &items); err != nil {
 		return nil, err

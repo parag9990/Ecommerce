@@ -2,6 +2,7 @@ package grpcweb
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -70,7 +71,7 @@ func TestTransparentProxyForwardsAllowlistedMethodAndSafeMetadata(t *testing.T) 
 	if string(response.data) != string(request.data) {
 		t.Fatalf("expected raw response %v, got %v", request.data, response.data)
 	}
-	if err := stream.RecvMsg(&rawMessage{}); err != io.EOF {
+	if err := stream.RecvMsg(&rawMessage{}); !errors.Is(err, io.EOF) {
 		t.Fatalf("expected response EOF, got %v", err)
 	}
 	headers, err := stream.Header()

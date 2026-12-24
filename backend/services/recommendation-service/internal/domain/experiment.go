@@ -143,7 +143,7 @@ func (d ExperimentDefinition) Validate() error {
 		}
 		strategyType, err := RecommendationTypeForStrategy(variant.StrategyID)
 		if err != nil {
-			return fmt.Errorf("%w: %v", ErrInvalidExperiment, err)
+			return fmt.Errorf("%w: %w", ErrInvalidExperiment, err)
 		}
 		if strategyType != d.Type && strategyType != RecommendationTypeTrending {
 			return fmt.Errorf("%w: variant %s strategy type %s is incompatible with experiment type %s", ErrInvalidExperiment, variant.VariantID, strategyType, d.Type)
@@ -266,7 +266,7 @@ func (a ExperimentAssignment) Validate() error {
 		return fmt.Errorf("%w: recommendation_type is required", ErrInvalidExperiment)
 	}
 	if err := ValidateStrategyID(a.StrategyID); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidExperiment, err)
+		return fmt.Errorf("%w: %w", ErrInvalidExperiment, err)
 	}
 	if a.AssignedAt.IsZero() {
 		return fmt.Errorf("%w: assigned_at is required", ErrInvalidExperiment)

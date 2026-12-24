@@ -288,6 +288,7 @@ services:
     build: {context: ., dockerfile: backend/services/auth-service/Dockerfile}
     <<: *app-defaults
     env_file: [backend/services/auth-service/.env.example]
+    entrypoint: ["/bin/sh", "/app/local-entrypoint.sh"]
     environment:
       AUTH_MYSQL_DSN: "ecommerce_app:local_app_password@tcp(mysql:3306)/auth_db?parseTime=true&multiStatements=true"
     ports: ["8081:8081"]

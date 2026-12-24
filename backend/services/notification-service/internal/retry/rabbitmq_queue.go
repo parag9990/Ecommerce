@@ -109,7 +109,12 @@ func (q *RabbitQueue) Run(ctx context.Context, worker *Worker) error {
 	if ctx == nil {
 		return errors.New("notification retry queue context is required")
 	}
-	deliveries, err := q.consumer.ConsumeWithContext(ctx, AttemptQueue, "", false, false, false, false, nil)
+	// Run exits on ctx.Done. The owner closes the channel after workers return.
+	// ConsumeWithContext races asynchronous AMQP Cancel RPCs against that Close.
+	if ctx.Err() != nil {
+		return nil
+	}
+	deliveries, err := q.consumer.Consume(AttemptQueue, "", false, false, false, false, nil)
 	if err != nil {
 		return fmt.Errorf("consume notification delivery attempts: %w", err)
 	}
@@ -193,7 +198,7 @@ func decodeRetryJob(body []byte) (domain.RetryJob, string, error) {
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&job); err != nil {
-		return job, route, fmt.Errorf("%w: %v", domain.ErrInvalidRetryJob, err)
+		return job, route, fmt.Errorf("%w: %w", domain.ErrInvalidRetryJob, err)
 	}
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		return job, route, domain.ErrInvalidRetryJob
@@ -213,7 +218,7 @@ func ackDelivery(delivery amqp.Delivery) error {
 
 func requeueDelivery(delivery amqp.Delivery, cause error) error {
 	if err := delivery.Nack(false, true); err != nil {
-		return fmt.Errorf("nack notification attempt delivery after %v: %w", cause, err)
+		return fmt.Errorf("nack notification attempt delivery after %w: %w", cause, err)
 	}
 	return nil
 }

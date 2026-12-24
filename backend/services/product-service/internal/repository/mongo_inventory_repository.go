@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"product-service/internal/domain"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -321,7 +323,7 @@ func (r *MongoProductRepository) ListExpiredReservations(
 	if err != nil {
 		return nil, fmt.Errorf("list expired inventory reservations: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var docs []inventoryReservationDocument
 	if err := cursor.All(ctx, &docs); err != nil {
