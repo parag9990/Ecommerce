@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/usecase"
 	"github.com/go-sql-driver/mysql"
@@ -203,7 +205,7 @@ WHERE 1 = 1`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	reviews := make([]domain.ProductModerationReview, 0, limit)
 	for rows.Next() {

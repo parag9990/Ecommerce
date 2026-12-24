@@ -9,6 +9,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/payment-service/internal/config"
 	"github.com/example/ecommerce-platform/backend/services/payment-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/payment-service/internal/events"
@@ -49,7 +51,7 @@ func main() {
 		logger.Error("payment.mysql.open_failed", slog.String("error", err.Error()))
 		os.Exit(1)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 	db.SetMaxOpenConns(cfg.Database.MaxOpenConns)
 	db.SetMaxIdleConns(cfg.Database.MaxIdleConns)
 	db.SetConnMaxLifetime(cfg.Database.ConnMaxLifetime)

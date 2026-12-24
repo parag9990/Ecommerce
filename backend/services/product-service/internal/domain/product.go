@@ -91,9 +91,10 @@ func (p *Product) TransitionTo(target ProductStatus, now time.Time) error {
 	}
 	p.Status = target
 	p.UpdatedAt = now.UTC()
-	if target == ProductStatusPublished {
+	switch target {
+	case ProductStatusPublished:
 		p.PublishedAt = &p.UpdatedAt
-	} else if target == ProductStatusDraft || target == ProductStatusSubmitted {
+	case ProductStatusDraft, ProductStatusSubmitted:
 		p.PublishedAt = nil
 	}
 	return nil

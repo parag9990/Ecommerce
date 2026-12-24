@@ -305,7 +305,7 @@ func (s RecommendationSet) Validate() error {
 		return fmt.Errorf("%w: invalid recommendation_type", ErrInvalidRecommendationSet)
 	}
 	if err := ValidateStrategyID(s.StrategyID); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidRecommendationSet, err)
+		return fmt.Errorf("%w: %w", ErrInvalidRecommendationSet, err)
 	}
 	if s.GeneratedAt.IsZero() {
 		return fmt.Errorf("%w: generated_at is required", ErrInvalidRecommendationSet)

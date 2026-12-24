@@ -3,6 +3,7 @@ package events
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -56,8 +57,7 @@ func (p *RabbitMQPublisher) Publish(ctx context.Context, topic string, envelope 
 		return err
 	}
 	if err := p.ensureExchangeLocked(topic); err != nil {
-		p.resetLocked()
-		return err
+		return errors.Join(err, p.resetLocked())
 	}
 	err = p.channel.PublishWithContext(
 		ctx,
@@ -82,8 +82,7 @@ func (p *RabbitMQPublisher) Publish(ctx context.Context, topic string, envelope 
 		},
 	)
 	if err != nil {
-		p.resetLocked()
-		return fmt.Errorf("publish product event %q to rabbitmq topic %q: %w", envelope.EventID, topic, err)
+		return errors.Join(fmt.Errorf("publish product event %q to rabbitmq topic %q: %w", envelope.EventID, topic, err), p.resetLocked())
 	}
 	return nil
 }

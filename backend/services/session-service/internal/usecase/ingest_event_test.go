@@ -19,7 +19,7 @@ func TestIngestEventStoresSanitizedEventAndTouchesSession(t *testing.T) {
 		t.Fatalf("new ingest usecase: %v", err)
 	}
 	ingest.WithClock(fixedClock{now: now})
-	ingest.WithIDGenerator(sequenceIDGenerator{})
+	ingest.WithIDGenerator(fixedIDGenerator{})
 
 	path := "/products/prod_123"
 	bodyUserID := "user_body"
@@ -104,7 +104,7 @@ func TestIngestEventToleratesActiveSessionFailure(t *testing.T) {
 		t.Fatalf("new ingest usecase: %v", err)
 	}
 	ingest.WithClock(fixedClock{now: now})
-	ingest.WithIDGenerator(sequenceIDGenerator{})
+	ingest.WithIDGenerator(fixedIDGenerator{})
 
 	out, err := ingest.IngestEvent(context.Background(), validIngestInput(now))
 	if err != nil {
@@ -124,7 +124,7 @@ func TestIngestEventFailsWhenDurableInsertFails(t *testing.T) {
 		t.Fatalf("new ingest usecase: %v", err)
 	}
 	ingest.WithClock(fixedClock{now: now})
-	ingest.WithIDGenerator(sequenceIDGenerator{})
+	ingest.WithIDGenerator(fixedIDGenerator{})
 
 	_, err = ingest.IngestEvent(context.Background(), validIngestInput(now))
 	if !errors.Is(err, ErrIngestStorageUnavailable) {
@@ -147,11 +147,8 @@ func validIngestInput(now time.Time) IngestEventInput {
 	}
 }
 
-type sequenceIDGenerator struct {
-	next int
-}
+type fixedIDGenerator struct{}
 
-func (g sequenceIDGenerator) NewID(prefix string) (string, error) {
-	g.next++
+func (fixedIDGenerator) NewID(prefix string) (string, error) {
 	return prefix + "_000001", nil
 }

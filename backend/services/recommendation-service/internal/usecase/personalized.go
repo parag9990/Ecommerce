@@ -532,7 +532,7 @@ func (s *PersonalizedService) persistAndCache(ctx context.Context, identity Prof
 		if s.metrics != nil {
 			s.metrics.RecordPersonalizedSetUpsertError()
 		}
-		return fmt.Errorf("%w: save personalized set: %v", domain.ErrRecommendationStorage, err)
+		return fmt.Errorf("%w: save personalized set: %w", domain.ErrRecommendationStorage, err)
 	}
 	if s.metrics != nil {
 		s.metrics.ObservePersonalizedResultItems(len(set.Items))
