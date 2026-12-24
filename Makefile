@@ -81,3 +81,27 @@ tilt-up:
 
 tilt-down:
 	tilt down
+
+# Warm, isolated Linux catalog. Never invoke the full Compose build here.
+.PHONY: doctor resources plan run health stop storage-report cleanup-preview test-controller
+doctor resources:
+	python3 scripts/laptop.py doctor
+
+plan health stop:
+	python3 scripts/laptop.py $@
+
+run:
+	python3 scripts/laptop.py start
+
+storage-report:
+	df -h .
+	df -i .
+	du -sh .qa-local frontend/node_modules
+	docker system df
+
+cleanup-preview:
+	@echo 'Preview only. Review these ignored browser artifacts locally.'
+	@find .qa-local -type f \( -name '*.png' -o -name '*.webm' -o -name 'trace.zip' \) -printf '%s %p\n' | sort -nr | head -20
+
+test-controller:
+	python3 -m unittest discover -s scripts -p test_laptop.py

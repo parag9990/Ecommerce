@@ -1,6 +1,6 @@
 # Ecommerce local development and QA
 
-Linux v3 in [MASTER_WORKFLOW.md](docs/engineering/MASTER_WORKFLOW.md) supersedes earlier startup, QA order and scheduling defaults below. UPGRADE & RESUME and RESUME check resources and recover the existing storefront before scaling. RUN starts only the verified daily profile. DEMO uses synthetic seller and buyer records. PAUSE checkpoints owned jobs. STOP stops owned workloads only. Preserve the previous scope limits for read-only commands.
+The Linux resource-aware edition in [MASTER_WORKFLOW.md](docs/engineering/MASTER_WORKFLOW.md) supersedes earlier startup, QA order and scheduling defaults below. UPGRADE & RESUME and RESUME check resources and recover the existing storefront before scaling. RUN starts only the verified daily profile. DEMO uses synthetic seller and buyer records. PAUSE checkpoints owned jobs. STOP stops owned workloads only. Preserve the previous scope limits for read-only commands.
 
 Reference branch is dev in parag9990/Ecommerce. Inspect the actual checkout, branch, status, structure, docs and Compose configuration first. Preserve all local work including untracked files. Never discard changes, delete existing volumes or user data, expose secrets or make real payments. Use only local development and test environments, disposable data and local demo accounts. Never push or deploy without explicit approval.
 
@@ -26,4 +26,6 @@ Read [the full workflow](docs/engineering/MASTER_WORKFLOW.md) and [the current c
 - TEST ECOMMERCE runs isolated regression without source changes. VERIFY ECOMMERCE reruns acceptance without fixes. RELEASE CHECK ECOMMERCE evaluates gates without deploying.
 - REVIEW ECOMMERCE and STATUS ECOMMERCE are read-only. SAVE & CLOSE ECOMMERCE checkpoints and stops work while preserving data and services.
 - Use the workflow's authorization limits. Only publish explicitly authorized, reviewed changes on focused branches targeting dev. Never push directly to dev or main. Keep synthetic QA isolated, including networks and volumes.
-- Update the checkpoint and linked evidence after milestones. Keep raw logs, browser artifacts and tracker settings under ignored .qa-local/. Use concise Hinglish updates and English project records.
+- Update the checkpoint and linked evidence after milestones. Keep raw logs, browser artifacts and test manifests under ignored .qa-local/. Use concise Hinglish updates and English project records.
+
+Use only the local repository and GitHub for project records. SYNC ECOMMERCE reconciles local work and GitHub, publishes reviewed eligible commits on focused branches and verifies remote SHAs. Follow section 21 of the owner workflow for merge gates. SAVE & CLOSE also publishes eligible work.
