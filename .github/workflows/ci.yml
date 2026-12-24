@@ -128,7 +128,7 @@ jobs:
           push: false
           load: true
           tags: ecommerce-ci:${{ strategy.job-index }}
-      - uses: aquasecurity/trivy-action@0.30.0
+      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
           image-ref: ecommerce-ci:${{ strategy.job-index }}
           format: table
