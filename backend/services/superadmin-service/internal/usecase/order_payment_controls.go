@@ -371,14 +371,7 @@ func (s *OrderPaymentControlService) GetOrderForAdmin(ctx context.Context, order
 	if err != nil {
 		return domain.AdminOrderDetailResponse{}, err
 	}
-	return domain.AdminOrderDetailResponse{
-		Order:         view.Order,
-		StatusHistory: view.StatusHistory,
-		Payments:      view.Payments,
-		Refunds:       view.Refunds,
-		ReviewTasks:   view.ReviewTasks,
-		RiskFlags:     view.RiskFlags,
-	}, nil
+	return domain.AdminOrderDetailResponse(view), nil
 }
 
 func (s *OrderPaymentControlService) ListOrderDisputes(ctx context.Context, orderID string) (domain.OrderDisputeListResponse, error) {

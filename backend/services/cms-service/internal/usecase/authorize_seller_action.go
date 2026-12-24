@@ -112,7 +112,7 @@ func (a *Authorizer) Authorize(ctx context.Context, input AuthorizeInput) (Autho
 				slog.String("permission", input.RequiredPermission.String()),
 				slog.String("error", err.Error()),
 			)
-			return a.deny(decision, "audit_write_failed", fmt.Errorf("%w: %v", domain.ErrAuditWriteFailed, err))
+			return a.deny(decision, "audit_write_failed", fmt.Errorf("%w: %w", domain.ErrAuditWriteFailed, err))
 		}
 	}
 
@@ -134,7 +134,7 @@ func (a *Authorizer) effectiveRoles(ctx context.Context, actor domain.ActorConte
 		if errors.Is(err, domain.ErrSellerStaffNotFound) {
 			return nil, domain.ErrInactiveStaff
 		}
-		return nil, fmt.Errorf("%w: %v", domain.ErrStaffLookupFailed, err)
+		return nil, fmt.Errorf("%w: %w", domain.ErrStaffLookupFailed, err)
 	}
 	if !staff.Active() {
 		return nil, domain.ErrInactiveStaff

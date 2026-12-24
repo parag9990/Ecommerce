@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
 )
 
 type RedisClientConfig struct {
@@ -150,7 +152,7 @@ func (c *RedisClient) do(ctx context.Context, args ...string) (redisValue, error
 	if err != nil {
 		return redisValue{}, fmt.Errorf("dial redis: %w", err)
 	}
-	defer conn.Close()
+	defer cleanup.Close(conn)
 
 	reader := bufio.NewReader(conn)
 	if c.password != "" {

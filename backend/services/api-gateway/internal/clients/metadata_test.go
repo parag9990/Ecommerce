@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	gatewayauth "ecommerce/api-gateway/internal/auth"
+
 	"github.com/golang-jwt/jwt/v5"
 	"google.golang.org/grpc/metadata"
 )

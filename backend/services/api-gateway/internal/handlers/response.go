@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"ecommerce/api-gateway/internal/middleware"
+
 	sharedvalidation "github.com/parag/ecommerce/backend/shared/validation"
 )
 

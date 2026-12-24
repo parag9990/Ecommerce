@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/events"
 )
@@ -14,7 +16,7 @@ func TestMySQLOutboxRepositoryInsert(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLOutboxRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -62,7 +64,7 @@ func TestMySQLOutboxRepositoryLockPending(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLOutboxRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -112,7 +114,7 @@ func TestMySQLOutboxRepositoryMarkFailedDead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLOutboxRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -141,7 +143,7 @@ func TestMySQLOutboxRepositoryStats(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLOutboxRepository(db, WithLogger(testLogger()))
 	if err != nil {

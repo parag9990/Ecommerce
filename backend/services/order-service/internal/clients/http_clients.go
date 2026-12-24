@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/usecase"
 )
@@ -59,10 +61,10 @@ func (c *CartHTTPClient) GetCart(ctx context.Context, req usecase.GetCartRequest
 		items = append(items, domain.CartItemSnapshot{ProductID: item.ProductID, VariantID: item.VariantID, Quantity: int32(item.Quantity)})
 	}
 	return &domain.CartSnapshot{
-		CartID: response.CartID,
-		UserID: stringValue(response.UserID),
+		CartID:   response.CartID,
+		UserID:   stringValue(response.UserID),
 		Currency: response.Totals.Currency,
-		Items: items,
+		Items:    items,
 	}, nil
 }
 
@@ -113,9 +115,9 @@ func (c *ProductHTTPClient) BatchGetProducts(ctx context.Context, req usecase.Ba
 				ProductID: product.ProductID, VariantID: variant.VariantID, SellerID: product.SellerID,
 				SKU: variant.SKU, Title: product.Title, ImageURL: primaryImageURL(product.Images),
 				Currency: variant.Price.Currency, UnitAmount: variant.Price.Amount,
-				Published: strings.EqualFold(product.Status, "published"),
+				Published:     strings.EqualFold(product.Status, "published"),
 				VariantActive: strings.EqualFold(variant.Status, "active"),
-				InStock: variant.AvailableQuantity > 0,
+				InStock:       variant.AvailableQuantity > 0,
 			})
 		}
 	}
@@ -167,10 +169,10 @@ func (c *ProductHTTPClient) post(ctx context.Context, path string, input any, ou
 }
 
 type PaymentHTTPClient struct {
-	baseURL     string
-	token       string
-	actionTTL   time.Duration
-	client      *http.Client
+	baseURL   string
+	token     string
+	actionTTL time.Duration
+	client    *http.Client
 }
 
 func NewPaymentHTTPClient(baseURL string, token string, actionTTL time.Duration, client *http.Client) (*PaymentHTTPClient, error) {
@@ -206,9 +208,9 @@ func (c *PaymentHTTPClient) CreatePaymentIntent(ctx context.Context, req usecase
 	if err := doJSON(c.client, request, &response); err != nil {
 		var httpErr *HTTPError
 		if !errors.As(err, &httpErr) || httpErr.StatusCode >= http.StatusInternalServerError {
-			return nil, fmt.Errorf("%w: %v", domain.ErrPaymentIntentPendingResolution, err)
+			return nil, fmt.Errorf("%w: %w", domain.ErrPaymentIntentPendingResolution, err)
 		}
-		return nil, fmt.Errorf("%w: %v", domain.ErrPaymentIntentCreationFailed, err)
+		return nil, fmt.Errorf("%w: %w", domain.ErrPaymentIntentCreationFailed, err)
 	}
 	return &usecase.CreatePaymentIntentResponse{
 		PaymentID: response.PaymentID, Status: response.Status, Provider: response.Provider,
@@ -222,7 +224,7 @@ func doJSON(client *http.Client, request *http.Request, output any) error {
 	if err != nil {
 		return err
 	}
-	defer response.Body.Close()
+	defer func() { cleanup.Report(response.Body.Close()) }()
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
 	if err != nil {
 		return err
@@ -281,61 +283,65 @@ func primaryImageURL(images []productImageResponse) string {
 }
 
 type cartResponse struct {
-	CartID string `json:"cart_id"`
+	CartID string  `json:"cart_id"`
 	UserID *string `json:"user_id"`
-	Items []struct {
+	Items  []struct {
 		ProductID string `json:"product_id"`
 		VariantID string `json:"variant_id"`
-		Quantity int `json:"quantity"`
+		Quantity  int    `json:"quantity"`
 	} `json:"items"`
-	Totals struct { Currency string `json:"currency"` } `json:"totals"`
+	Totals struct {
+		Currency string `json:"currency"`
+	} `json:"totals"`
 }
 
-type productListResponse struct { Products []productResponse `json:"products"` }
+type productListResponse struct {
+	Products []productResponse `json:"products"`
+}
 
 type productResponse struct {
-	ProductID string `json:"product_id"`
-	SellerID string `json:"seller_id"`
-	Title string `json:"title"`
-	Status string `json:"status"`
-	Images []productImageResponse `json:"images"`
-	Variants []productVariantResponse `json:"variants"`
+	ProductID string                   `json:"product_id"`
+	SellerID  string                   `json:"seller_id"`
+	Title     string                   `json:"title"`
+	Status    string                   `json:"status"`
+	Images    []productImageResponse   `json:"images"`
+	Variants  []productVariantResponse `json:"variants"`
 }
 
 type productImageResponse struct {
-	URL string `json:"url"`
-	IsPrimary bool `json:"is_primary"`
+	URL       string `json:"url"`
+	IsPrimary bool   `json:"is_primary"`
 }
 
 type productVariantResponse struct {
 	VariantID string `json:"variant_id"`
-	SKU string `json:"sku"`
-	Price struct {
-		Amount int64 `json:"amount"`
+	SKU       string `json:"sku"`
+	Price     struct {
+		Amount   int64  `json:"amount"`
 		Currency string `json:"currency"`
 	} `json:"price"`
-	AvailableQuantity int64 `json:"available_quantity"`
-	Status string `json:"status"`
+	AvailableQuantity int64  `json:"available_quantity"`
+	Status            string `json:"status"`
 }
 
 type inventoryReservationResponse struct {
-	ReservationID string `json:"reservation_id"`
-	ExpiresAt time.Time `json:"expires_at"`
+	ReservationID string    `json:"reservation_id"`
+	ExpiresAt     time.Time `json:"expires_at"`
 }
 
 type paymentIntentResponse struct {
-	PaymentID string `json:"payment_id"`
-	Provider string `json:"provider"`
-	ProviderIntentID string `json:"provider_intent_id"`
-	Status string `json:"status"`
-	ClientPayload paymentClientPayloadResponse `json:"client_payload"`
+	PaymentID        string                       `json:"payment_id"`
+	Provider         string                       `json:"provider"`
+	ProviderIntentID string                       `json:"provider_intent_id"`
+	Status           string                       `json:"status"`
+	ClientPayload    paymentClientPayloadResponse `json:"client_payload"`
 }
 
 type paymentClientPayloadResponse struct {
-	ClientSecret string `json:"client_secret"`
-	ProviderOrderID string `json:"provider_order_id"`
+	ClientSecret      string `json:"client_secret"`
+	ProviderOrderID   string `json:"provider_order_id"`
 	CheckoutSessionID string `json:"checkout_session_id"`
-	RedirectURL string `json:"redirect_url"`
+	RedirectURL       string `json:"redirect_url"`
 }
 
 func (p paymentClientPayloadResponse) actionToken() string {

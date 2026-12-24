@@ -36,13 +36,13 @@ func NewRedisOTPRateRepository(redis *RedisClient, policy otpsec.Policy, pepper 
 func (r *RedisOTPRateRepository) ReserveSend(ctx context.Context, purpose domain.OTPPurpose, target string, now time.Time) (time.Duration, error) {
 	targetHash, err := otpsec.HashLookupKey(target, r.pepper)
 	if err != nil {
-		return 0, fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+		return 0, fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 	}
 
 	cooldownKey := fmt.Sprintf("otp:cooldown:%s:%s", purpose, targetHash)
 	ttl, err := r.redis.TTL(ctx, cooldownKey)
 	if err != nil {
-		return 0, fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+		return 0, fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 	}
 	if ttl > 0 {
 		return 0, &domain.OTPRateLimitError{
@@ -54,11 +54,11 @@ func (r *RedisOTPRateRepository) ReserveSend(ctx context.Context, purpose domain
 	windowKey := fmt.Sprintf("otp:send:window:%s:%s", purpose, targetHash)
 	windowCount, err := r.redis.Incr(ctx, windowKey)
 	if err != nil {
-		return 0, fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+		return 0, fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 	}
 	if windowCount == 1 {
 		if err := r.redis.Expire(ctx, windowKey, r.policy.SendLimitWindow); err != nil {
-			return 0, fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+			return 0, fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 		}
 	}
 	if windowCount > int64(r.policy.SendLimitPerWindow) {
@@ -71,11 +71,11 @@ func (r *RedisOTPRateRepository) ReserveSend(ctx context.Context, purpose domain
 	dailyKey := fmt.Sprintf("otp:send:daily:%s:%s:%s", purpose, targetHash, now.UTC().Format("20060102"))
 	dailyCount, err := r.redis.Incr(ctx, dailyKey)
 	if err != nil {
-		return 0, fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+		return 0, fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 	}
 	if dailyCount == 1 {
 		if err := r.redis.Expire(ctx, dailyKey, durationUntilNextUTCDay(now)); err != nil {
-			return 0, fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+			return 0, fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 		}
 	}
 	if dailyCount > int64(r.policy.DailyLimit) {
@@ -87,7 +87,7 @@ func (r *RedisOTPRateRepository) ReserveSend(ctx context.Context, purpose domain
 
 	ok, err := r.redis.SetNX(ctx, cooldownKey, "1", r.policy.ResendCooldown)
 	if err != nil {
-		return 0, fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+		return 0, fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 	}
 	if !ok {
 		ttl, _ := r.redis.TTL(ctx, cooldownKey)
@@ -107,17 +107,17 @@ func (r *RedisOTPRateRepository) MarkVerifyAttempt(ctx context.Context, challeng
 	}
 	sourceHash, err := otpsec.HashLookupKey(source, r.pepper)
 	if err != nil {
-		return fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+		return fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 	}
 
 	key := fmt.Sprintf("otp:verify:ip:%s:%s", sourceHash, challengeID)
 	count, err := r.redis.Incr(ctx, key)
 	if err != nil {
-		return fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+		return fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 	}
 	if count == 1 {
 		if err := r.redis.Expire(ctx, key, r.policy.VerifyIPWindow); err != nil {
-			return fmt.Errorf("%w: %v", domain.ErrOTPRateLimitUnavailable, err)
+			return fmt.Errorf("%w: %w", domain.ErrOTPRateLimitUnavailable, err)
 		}
 	}
 	if count > int64(r.policy.VerifyIPLimit) {

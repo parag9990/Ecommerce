@@ -139,7 +139,7 @@ func (r AdminUserListRequest) Normalize() (AdminUserListRequest, error) {
 	if strings.TrimSpace(string(r.Status)) != "" && !r.Status.Valid() {
 		return AdminUserListRequest{}, NewInvalidStatus("user", string(r.Status))
 	}
-	r.Pagination = NormalizePagination(r.Pagination.Page, r.Pagination.PageSize, r.Pagination.Cursor)
+	r.Pagination = NormalizePagination(r.Page, r.PageSize, r.Cursor)
 	return r, nil
 }
 
@@ -157,7 +157,7 @@ func (r AdminSellerListRequest) Normalize() (AdminSellerListRequest, error) {
 	if strings.TrimSpace(string(r.Status)) != "" && !r.Status.Valid() {
 		return AdminSellerListRequest{}, NewInvalidStatus("seller", string(r.Status))
 	}
-	r.Pagination = NormalizePagination(r.Pagination.Page, r.Pagination.PageSize, r.Pagination.Cursor)
+	r.Pagination = NormalizePagination(r.Page, r.PageSize, r.Cursor)
 	return r, nil
 }
 

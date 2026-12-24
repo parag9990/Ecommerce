@@ -174,7 +174,7 @@ func (r *MongoJourneySummaryRepository) FindJourneySummaryBySessionID(ctx contex
 		}
 		return domain.JourneySummary{}, fmt.Errorf("find journey summary by session id: %w", err)
 	}
-	return doc.JourneySummary.Normalize(), nil
+	return doc.Normalize(), nil
 }
 
 func journeySummarySet(summary domain.JourneySummary) (bson.D, bson.D) {

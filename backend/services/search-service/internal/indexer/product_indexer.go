@@ -87,7 +87,7 @@ func (i *ProductIndexer) Handle(ctx context.Context, envelope searchevents.Envel
 
 	document := MapProductToDocument(payload, envelope.OccurredAt)
 	if err := document.Validate(); err != nil {
-		err = fmt.Errorf("%w: %v", domain.ErrInvalidProductEvent, err)
+		err = fmt.Errorf("%w: %w", domain.ErrInvalidProductEvent, err)
 		i.logFailure(ctx, result, startedAt, err)
 		return result, err
 	}
