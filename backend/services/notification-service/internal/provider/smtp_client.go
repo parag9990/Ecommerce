@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
 )
 
 type SMTPClientConfig struct {
@@ -110,7 +112,7 @@ func (c *SMTPClient) send(ctx context.Context, to string, message []byte) error 
 	if err != nil {
 		return err
 	}
-	defer connection.Close()
+	defer cleanup.Close(connection)
 	if deadline, ok := ctx.Deadline(); ok {
 		if err := connection.SetDeadline(deadline); err != nil {
 			return err
@@ -130,7 +132,7 @@ func (c *SMTPClient) send(ctx context.Context, to string, message []byte) error 
 	if err != nil {
 		return err
 	}
-	defer client.Close()
+	defer cleanup.Close(client)
 	if c.config.TLSMode == "starttls" {
 		if err := client.StartTLS(c.tlsConfig()); err != nil {
 			return err

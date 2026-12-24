@@ -251,7 +251,7 @@ func (u *ApplyPaymentResultUsecase) finalizeInventory(ctx context.Context, order
 			slog.String("reservation_id", order.InventoryReservationID),
 			slog.String("error", err.Error()),
 		)
-		return fmt.Errorf("%w: %v", domain.ErrInventoryFinalizationFailed, err)
+		return fmt.Errorf("%w: %w", domain.ErrInventoryFinalizationFailed, err)
 	}
 	return nil
 }

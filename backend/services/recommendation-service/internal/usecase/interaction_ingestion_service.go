@@ -65,7 +65,7 @@ func (s *InteractionIngestionService) IngestInteractions(ctx context.Context, in
 			if s.metrics != nil {
 				s.metrics.RecordMongoInsertError(errorType(err))
 			}
-			return result, fmt.Errorf("%w: insert interaction: %v", domain.ErrRecommendationStorage, err)
+			return result, fmt.Errorf("%w: insert interaction: %w", domain.ErrRecommendationStorage, err)
 		}
 		if insertResult.Duplicate {
 			result.Duplicates++

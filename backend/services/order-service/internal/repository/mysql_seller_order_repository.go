@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/domain"
 )
 
@@ -163,7 +165,7 @@ func (r *MySQLOrderRepository) listSellerOrderSummaries(ctx context.Context, fil
 	if err != nil {
 		return nil, nil, databaseUnavailable("list seller order summaries", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	summaries := make([]sellerOrderSummary, 0, filter.PageSize+1)
 	for rows.Next() {
@@ -252,7 +254,7 @@ func (r *MySQLOrderRepository) getSellerOrderView(ctx context.Context, sellerID 
 	if err != nil {
 		return domain.SellerOrderView{}, databaseUnavailable("get seller order summary", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	var summaries []sellerOrderSummary
 	for rows.Next() {
@@ -369,7 +371,7 @@ func (r *MySQLOrderRepository) listSellerItemsForOrders(ctx context.Context, sel
 	if err != nil {
 		return nil, databaseUnavailable("list seller order items", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	var items []domain.SellerOrderItemView
 	for rows.Next() {
@@ -433,7 +435,7 @@ func (r *MySQLOrderRepository) listSellerShipmentsForOrders(ctx context.Context,
 	if err != nil {
 		return nil, databaseUnavailable("list seller shipments", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	var shipments []domain.SellerShipmentView
 	for rows.Next() {
@@ -511,7 +513,7 @@ func lockSellerItemStatuses(ctx context.Context, tx *sql.Tx, orderID string, sel
 	if err != nil {
 		return nil, databaseUnavailable("lock seller order items", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	var statuses []domain.FulfillmentStatus
 	for rows.Next() {
@@ -540,7 +542,7 @@ func lockOrderItemStatuses(ctx context.Context, tx *sql.Tx, orderID string) ([]d
 	if err != nil {
 		return nil, databaseUnavailable("lock all order item statuses", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	var statuses []domain.FulfillmentStatus
 	for rows.Next() {

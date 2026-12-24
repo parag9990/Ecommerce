@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	recommendationv1 "github.com/example/ecommerce-platform/backend/proto-gen/go/ecommerce/recommendation/v1"
 	"github.com/example/ecommerce-platform/backend/services/recommendation-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/recommendation-service/internal/usecase"
@@ -129,7 +131,7 @@ func TestRecommendationServiceBufconnContract(t *testing.T) {
 	if err != nil {
 		t.Fatalf("grpc.NewClient() error = %v", err)
 	}
-	defer conn.Close()
+	defer cleanup.Close(conn)
 
 	client := recommendationv1.NewRecommendationServiceClient(conn)
 	got, err := client.GetRecommendations(context.Background(), &recommendationv1.GetRecommendationsRequest{

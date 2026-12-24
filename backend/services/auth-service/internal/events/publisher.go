@@ -60,7 +60,11 @@ func (p *HTTPPublisher) Publish(ctx context.Context, topic string, event domain.
 	if err != nil {
 		return fmt.Errorf("publish event: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			p.logger.Warn("auth.outbox_response.close_failed")
+		}
+	}()
 	_, _ = io.Copy(io.Discard, resp.Body)
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {

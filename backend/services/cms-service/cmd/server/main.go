@@ -10,6 +10,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/clients"
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/config"
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/database"
@@ -37,7 +39,7 @@ func main() {
 		logger.Error("cms.mysql.connect_failed", slog.String("error", err.Error()))
 		os.Exit(1)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	auditRecorder, err := repository.NewMySQLAuditRecorder(db)
 	if err != nil {

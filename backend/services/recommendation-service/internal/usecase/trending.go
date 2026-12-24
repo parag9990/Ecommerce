@@ -121,7 +121,7 @@ func (s *TrendingService) GenerateAll(ctx context.Context) (TrendingGenerationRe
 	features, err := s.features.ListEligibleProductFeatures(ctx)
 	if err != nil {
 		s.recordRun("failed", startedAt)
-		return TrendingGenerationResult{}, fmt.Errorf("%w: list ranking feature candidates: %v", domain.ErrRecommendationStorage, err)
+		return TrendingGenerationResult{}, fmt.Errorf("%w: list ranking feature candidates: %w", domain.ErrRecommendationStorage, err)
 	}
 
 	global := domain.ScoreAndSortRuleBasedProducts(features, s.cfg.Weights)
@@ -273,7 +273,7 @@ func (s *TrendingService) publishSet(
 		if s.metrics != nil {
 			s.metrics.RecordRankingSetUpsertError(string(target.scope))
 		}
-		return fmt.Errorf("%w: save %s trending set: %v", domain.ErrRecommendationStorage, target.scope, err)
+		return fmt.Errorf("%w: save %s trending set: %w", domain.ErrRecommendationStorage, target.scope, err)
 	}
 	result.SetsGenerated++
 	result.ItemsGenerated += len(items)

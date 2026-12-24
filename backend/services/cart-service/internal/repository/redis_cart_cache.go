@@ -45,14 +45,14 @@ func (c *RedisCartCache) SetActiveCart(ctx context.Context, owner domain.CartOwn
 	}
 	payload, err := json.Marshal(cart)
 	if err != nil {
-		return fmt.Errorf("%w: marshal cart: %v", domain.ErrCacheUnavailable, err)
+		return fmt.Errorf("%w: marshal cart: %w", domain.ErrCacheUnavailable, err)
 	}
 	ttl := c.activeGuestTTL
 	if owner.IsUser() {
 		ttl = c.activeUserTTL
 	}
 	if err := c.client.Set(ctx, activeCartKey(owner), payload, ttl).Err(); err != nil {
-		return fmt.Errorf("%w: set active cart: %v", domain.ErrCacheUnavailable, err)
+		return fmt.Errorf("%w: set active cart: %w", domain.ErrCacheUnavailable, err)
 	}
 	return nil
 }
@@ -66,10 +66,10 @@ func (c *RedisCartCache) SetCartSummary(ctx context.Context, owner domain.CartOw
 	}
 	payload, err := json.Marshal(summary)
 	if err != nil {
-		return fmt.Errorf("%w: marshal cart summary: %v", domain.ErrCacheUnavailable, err)
+		return fmt.Errorf("%w: marshal cart summary: %w", domain.ErrCacheUnavailable, err)
 	}
 	if err := c.client.Set(ctx, summaryKey(owner), payload, c.summaryTTL).Err(); err != nil {
-		return fmt.Errorf("%w: set cart summary: %v", domain.ErrCacheUnavailable, err)
+		return fmt.Errorf("%w: set cart summary: %w", domain.ErrCacheUnavailable, err)
 	}
 	return nil
 }
@@ -82,7 +82,7 @@ func (c *RedisCartCache) DeleteActiveCart(ctx context.Context, owner domain.Cart
 		return err
 	}
 	if err := c.client.Del(ctx, activeCartKey(owner)).Err(); err != nil {
-		return fmt.Errorf("%w: delete active cart: %v", domain.ErrCacheUnavailable, err)
+		return fmt.Errorf("%w: delete active cart: %w", domain.ErrCacheUnavailable, err)
 	}
 	return nil
 }
@@ -95,7 +95,7 @@ func (c *RedisCartCache) DeleteCartSummary(ctx context.Context, owner domain.Car
 		return err
 	}
 	if err := c.client.Del(ctx, summaryKey(owner)).Err(); err != nil {
-		return fmt.Errorf("%w: delete cart summary: %v", domain.ErrCacheUnavailable, err)
+		return fmt.Errorf("%w: delete cart summary: %w", domain.ErrCacheUnavailable, err)
 	}
 	return nil
 }

@@ -101,12 +101,12 @@ func renderText(part, source string, variables map[string]string) (string, error
 	}
 	parsed, err := template.New(part).Option("missingkey=error").Parse(source)
 	if err != nil {
-		return "", fmt.Errorf("%w: parse %s: %v", domain.ErrTemplateRender, part, err)
+		return "", fmt.Errorf("%w: parse %s: %w", domain.ErrTemplateRender, part, err)
 	}
 
 	var output bytes.Buffer
 	if err := parsed.Execute(&output, variables); err != nil {
-		return "", fmt.Errorf("%w: render %s: %v", domain.ErrTemplateRender, part, err)
+		return "", fmt.Errorf("%w: render %s: %w", domain.ErrTemplateRender, part, err)
 	}
 	return output.String(), nil
 }
