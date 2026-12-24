@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/collectors"
+
 	"github.com/parag/ecommerce/backend/services/user-service/internal/events"
 	platformmetrics "github.com/parag/ecommerce/backend/shared/platform/metrics"
 	"github.com/prometheus/client_golang/prometheus"
@@ -23,8 +25,8 @@ type Metrics struct {
 func NewMetrics() *Metrics {
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(
-		prometheus.NewGoCollector(),
-		prometheus.NewProcessCollector(prometheus.ProcessCollectorOpts{}),
+		collectors.NewGoCollector(),
+		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 	)
 
 	metrics := &Metrics{

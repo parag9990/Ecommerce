@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"product-service/internal/domain"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -58,7 +60,7 @@ func (r *MongoProductRepository) ListPendingOutboxEvents(
 	if err != nil {
 		return nil, fmt.Errorf("list pending product outbox events: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var docs []productOutboxEventDocument
 	if err := cursor.All(ctx, &docs); err != nil {

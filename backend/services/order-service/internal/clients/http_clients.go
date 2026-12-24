@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/usecase"
 )
@@ -206,9 +208,9 @@ func (c *PaymentHTTPClient) CreatePaymentIntent(ctx context.Context, req usecase
 	if err := doJSON(c.client, request, &response); err != nil {
 		var httpErr *HTTPError
 		if !errors.As(err, &httpErr) || httpErr.StatusCode >= http.StatusInternalServerError {
-			return nil, fmt.Errorf("%w: %v", domain.ErrPaymentIntentPendingResolution, err)
+			return nil, fmt.Errorf("%w: %w", domain.ErrPaymentIntentPendingResolution, err)
 		}
-		return nil, fmt.Errorf("%w: %v", domain.ErrPaymentIntentCreationFailed, err)
+		return nil, fmt.Errorf("%w: %w", domain.ErrPaymentIntentCreationFailed, err)
 	}
 	return &usecase.CreatePaymentIntentResponse{
 		PaymentID: response.PaymentID, Status: response.Status, Provider: response.Provider,
@@ -222,7 +224,7 @@ func doJSON(client *http.Client, request *http.Request, output any) error {
 	if err != nil {
 		return err
 	}
-	defer response.Body.Close()
+	defer func() { cleanup.Report(response.Body.Close()) }()
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
 	if err != nil {
 		return err

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/payment-service/internal/domain"
 )
 
@@ -54,7 +56,7 @@ func (r *MySQLPaymentRepository) ListPaymentsForAdmin(ctx context.Context, statu
 	if err != nil {
 		return AdminPaymentPage{}, fmt.Errorf("list admin payments: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	payments := make([]domain.Payment, 0, limit)
 	for rows.Next() {
 		payment, err := scanPayment(rows)
@@ -93,7 +95,7 @@ func (r *MySQLPaymentRepository) ListRefundsForAdmin(ctx context.Context, status
 	if err != nil {
 		return AdminRefundPage{}, fmt.Errorf("list admin refunds: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	refunds := make([]domain.Refund, 0, limit)
 	for rows.Next() {
 		refund, err := scanRefund(rows)
@@ -113,7 +115,7 @@ func (r *MySQLPaymentRepository) ListRefundsForPaymentAdmin(ctx context.Context,
 	if err != nil {
 		return nil, fmt.Errorf("list payment refunds: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	refunds := make([]domain.Refund, 0)
 	for rows.Next() {
 		refund, err := scanRefund(rows)
@@ -149,7 +151,7 @@ func (r *MySQLPaymentRepository) ListReconciliationsForAdmin(ctx context.Context
 	if err != nil {
 		return AdminReconciliationPage{}, fmt.Errorf("list admin reconciliations: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	reconciliations := make([]domain.PaymentReconciliation, 0, limit)
 	for rows.Next() {
 		reconciliation, err := scanReconciliation(rows)

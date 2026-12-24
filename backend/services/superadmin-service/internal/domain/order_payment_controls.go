@@ -224,7 +224,7 @@ func (r AdminOrderListRequest) Normalize() (AdminOrderListRequest, error) {
 	if len(r.SellerID) > MaxSearchLength {
 		return AdminOrderListRequest{}, NewValidationError(fmt.Sprintf("seller_id must be at most %d characters", MaxSearchLength))
 	}
-	r.Pagination = NormalizePagination(r.Pagination.Page, r.Pagination.PageSize, r.Pagination.Cursor)
+	r.Pagination = NormalizePagination(r.Page, r.PageSize, r.Cursor)
 	return r, nil
 }
 
@@ -249,7 +249,7 @@ func (r AdminPaymentListRequest) Normalize() (AdminPaymentListRequest, error) {
 	if len(r.OrderID) > MaxSearchLength {
 		return AdminPaymentListRequest{}, NewValidationError(fmt.Sprintf("order_id must be at most %d characters", MaxSearchLength))
 	}
-	r.Pagination = NormalizePagination(r.Pagination.Page, r.Pagination.PageSize, r.Pagination.Cursor)
+	r.Pagination = NormalizePagination(r.Page, r.PageSize, r.Cursor)
 	return r, nil
 }
 
@@ -350,7 +350,7 @@ func (r RefundListRequest) Normalize() (RefundListRequest, error) {
 	if len(r.Status) > MaxSearchLength {
 		return RefundListRequest{}, NewValidationError(fmt.Sprintf("status must be at most %d characters", MaxSearchLength))
 	}
-	r.Pagination = NormalizePagination(r.Pagination.Page, r.Pagination.PageSize, r.Pagination.Cursor)
+	r.Pagination = NormalizePagination(r.Page, r.PageSize, r.Cursor)
 	return r, nil
 }
 
@@ -395,7 +395,7 @@ func (r ReconciliationListRequest) Normalize() (ReconciliationListRequest, error
 	if len(r.Status) > MaxSearchLength {
 		return ReconciliationListRequest{}, NewValidationError(fmt.Sprintf("status must be at most %d characters", MaxSearchLength))
 	}
-	r.Pagination = NormalizePagination(r.Pagination.Page, r.Pagination.PageSize, r.Pagination.Cursor)
+	r.Pagination = NormalizePagination(r.Page, r.PageSize, r.Cursor)
 	return r, nil
 }
 

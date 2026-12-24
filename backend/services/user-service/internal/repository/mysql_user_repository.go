@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/parag/ecommerce/backend/services/user-service/internal/domain"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/usecase"
 )
@@ -191,7 +193,7 @@ func (r *MySQLUserRepository) BatchFindUsers(ctx context.Context, userIDs []stri
 		logRepositoryError(ctx, r.logger, "batch_find_users", err)
 		return nil, fmt.Errorf("query batch users: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	users := make([]domain.User, 0, len(userIDs))
 	for rows.Next() {

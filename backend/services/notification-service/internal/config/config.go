@@ -259,7 +259,7 @@ func (c MongoConfig) Validate() error {
 	collections := map[string]struct{}{}
 	for _, collection := range []string{c.TemplatesCollection, c.DeliveriesCollection, c.PreferencesCollection, c.ProviderEventsCollection} {
 		if _, exists := collections[collection]; exists {
-			return errors.New("Mongo notification collections must be distinct")
+			return errors.New("notification Mongo collections must be distinct")
 		}
 		collections[collection] = struct{}{}
 	}

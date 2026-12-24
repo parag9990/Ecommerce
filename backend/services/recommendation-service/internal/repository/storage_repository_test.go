@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/recommendation-service/internal/domain"
 	"github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -61,7 +63,7 @@ func TestProductFeatureSetOnInsertMakesInteractionDerivedProductsRankable(t *tes
 
 func TestRedisRecommendationCacheDefaultsTTLPolicy(t *testing.T) {
 	client := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
-	defer client.Close()
+	defer cleanup.Close(client)
 
 	cache, err := NewRedisRecommendationCache(client, RedisRecommendationCacheConfig{}, nil)
 	if err != nil {
