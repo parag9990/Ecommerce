@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -99,7 +100,11 @@ func (r *MySQLOutboxRepository) LockPendingOutboxEvents(ctx context.Context, lim
 	if err != nil {
 		return nil, fmt.Errorf("query pending outbox events: %w", err)
 	}
-	defer rows.Close()
+	defer func() {
+		if err := rows.Close(); err != nil {
+			slog.Warn("auth.outbox_rows.close_failed")
+		}
+	}()
 
 	events := make([]domain.OutboxEvent, 0, limit)
 	for rows.Next() {
