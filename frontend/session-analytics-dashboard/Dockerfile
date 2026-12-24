@@ -12,7 +12,7 @@ RUN pnpm --filter @ecommerce/session-analytics-dashboard build
 FROM nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client
 # The runtime must write only its PID and temporary request files as nginx.
-RUN sed -i -e '/^user /d' -e 's@/var/run/nginx.pid@/tmp/nginx.pid@g' /etc/nginx/nginx.conf && chown -R nginx:nginx /var/cache/nginx
+RUN sed -i -e '/^user /d' -e 's@^pid .*@pid /tmp/nginx.pid;@' /etc/nginx/nginx.conf && chown -R nginx:nginx /var/cache/nginx
 USER nginx
 COPY frontend/session-analytics-dashboard/nginx.conf /etc/nginx/conf.d/default.conf
 # Nginx serves the finished site after the Node build stage exits.
