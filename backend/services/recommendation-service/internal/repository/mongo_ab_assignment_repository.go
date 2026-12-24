@@ -39,7 +39,7 @@ func (r *MongoFeatureRepository) GetExperimentAssignment(ctx context.Context, ex
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return domain.ExperimentAssignment{}, fmt.Errorf("%w: experiment_id=%s assignment_key=%s", domain.ErrExperimentAssignmentNotFound, experimentID, assignmentKey)
 		}
-		return domain.ExperimentAssignment{}, fmt.Errorf("%w: get ab assignment: %v", domain.ErrRecommendationStorage, err)
+		return domain.ExperimentAssignment{}, fmt.Errorf("%w: get ab assignment: %w", domain.ErrRecommendationStorage, err)
 	}
 	if err := assignment.Validate(); err != nil {
 		return domain.ExperimentAssignment{}, err
@@ -72,7 +72,7 @@ func (r *MongoFeatureRepository) UpsertExperimentAssignment(ctx context.Context,
 		{Key: "expires_at", Value: assignment.ExpiresAt},
 	}}, {Key: "$setOnInsert", Value: bson.D{{Key: "_id", Value: assignment.ID}}}}
 	if _, err := r.abTestAssignments.UpdateOne(ctx, filter, update, options.UpdateOne().SetUpsert(true)); err != nil {
-		return fmt.Errorf("%w: upsert ab assignment: %v", domain.ErrRecommendationStorage, err)
+		return fmt.Errorf("%w: upsert ab assignment: %w", domain.ErrRecommendationStorage, err)
 	}
 	return nil
 }

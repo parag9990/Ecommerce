@@ -573,21 +573,3 @@ func utmResponseFromDomain(utm domain.UTM) UTMResponse {
 		Content:  utm.Content,
 	}
 }
-
-func maskAnalyticsIDPtr(value *string) *string {
-	if value == nil {
-		return nil
-	}
-	masked := maskAnalyticsID(*value)
-	if masked == "" {
-		return nil
-	}
-	return &masked
-}
-
-func maskAnalyticsID(value string) string {
-	if len(value) <= 10 {
-		return value
-	}
-	return value[:10] + "****"
-}

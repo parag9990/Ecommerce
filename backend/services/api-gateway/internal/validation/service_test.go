@@ -43,12 +43,12 @@ func TestServiceRejectsUnknownJSONField(t *testing.T) {
 		"product_id":"prod_12345678",
 		"variant_id":"var_12345678",
 		"quantity":2,
-		"quantitty":2
+		"unexpected_quantity":2
 	}`))
 	req.Header.Set("Content-Type", "application/json")
 
 	_, err := service.Validate(httptest.NewRecorder(), req, route)
-	assertValidationError(t, err, http.StatusBadRequest, "quantitty", "unknown_field")
+	assertValidationError(t, err, http.StatusBadRequest, "unexpected_quantity", "unknown_field")
 }
 
 func TestServiceRejectsUnsupportedContentType(t *testing.T) {

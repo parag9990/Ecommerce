@@ -132,7 +132,7 @@ func (u *OTPUsecase) CreateOTPChallenge(ctx context.Context, input CreateOTPChal
 
 	target, err := otpsec.NormalizeTarget(channel, input.Target)
 	if err != nil {
-		return CreateOTPChallengeOutput{}, fmt.Errorf("%w: %v", domain.ErrInvalidOTPRequest, err)
+		return CreateOTPChallengeOutput{}, fmt.Errorf("%w: %w", domain.ErrInvalidOTPRequest, err)
 	}
 
 	var accountID *string

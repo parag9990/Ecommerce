@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"sort"
 	"strings"
@@ -262,7 +263,11 @@ func checkHTTPHealth(ctx context.Context, service Downstream, target HTTPHealthT
 			Error:   err.Error(),
 		}
 	}
-	defer response.Body.Close()
+	defer func() {
+		if err := response.Body.Close(); err != nil {
+			slog.WarnContext(ctx, "health_response_close_failed", "service", string(service))
+		}
+	}()
 	_, _ = io.Copy(io.Discard, response.Body)
 
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {

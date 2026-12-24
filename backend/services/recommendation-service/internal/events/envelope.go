@@ -29,7 +29,7 @@ func DecodeEnvelope(raw []byte) (Envelope, error) {
 
 	var envelope Envelope
 	if err := decoder.Decode(&envelope); err != nil {
-		return Envelope{}, fmt.Errorf("%w: invalid json: %v", domain.ErrInvalidEventEnvelope, err)
+		return Envelope{}, fmt.Errorf("%w: invalid json: %w", domain.ErrInvalidEventEnvelope, err)
 	}
 	var extra struct{}
 	if err := decoder.Decode(&extra); err != io.EOF {

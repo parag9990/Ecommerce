@@ -106,7 +106,11 @@ func (p *RemoteJWKSKeyProvider) refresh(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("fetch jwks: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			p.logger.WarnContext(ctx, "jwks_response_close_failed")
+		}
+	}()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return fmt.Errorf("fetch jwks: unexpected status %d", resp.StatusCode)

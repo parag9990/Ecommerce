@@ -10,7 +10,8 @@ ARG VITE_API_BASE_URL=http://localhost:8080
 ARG VITE_LOGIN_URL=http://localhost:3000/login
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL VITE_LOGIN_URL=$VITE_LOGIN_URL
 RUN pnpm --filter seller-dashboard build
-FROM nginx:1.27-alpine
+FROM nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client
 COPY frontend/docker/nginx.conf /etc/nginx/conf.d/default.conf
 # Nginx serves the finished site after the Node build stage exits.
 COPY --from=build /workspace/seller-dashboard/dist /usr/share/nginx/html
