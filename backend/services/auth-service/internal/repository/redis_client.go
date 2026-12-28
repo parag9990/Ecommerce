@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"strconv"
 	"strings"
@@ -130,7 +131,11 @@ func (c *RedisClient) do(ctx context.Context, args ...string) (redisValue, error
 	if err != nil {
 		return redisValue{}, fmt.Errorf("dial redis: %w", err)
 	}
-	defer conn.Close()
+	defer func() {
+		if err := conn.Close(); err != nil {
+			slog.Warn("auth.redis.close_failed")
+		}
+	}()
 
 	reader := bufio.NewReader(conn)
 	if c.password != "" {

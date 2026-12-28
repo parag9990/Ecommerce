@@ -13,6 +13,7 @@ import (
 	"ecommerce/api-gateway/internal/clients"
 	"ecommerce/api-gateway/internal/domain"
 	"ecommerce/api-gateway/internal/validation"
+
 	orderv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/order/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -223,7 +224,7 @@ func decodeSellerOrderJSON(w http.ResponseWriter, r *http.Request, dst any) bool
 		}
 		return true
 	}
-	defer r.Body.Close()
+	// net/http closes the incoming request body after the handler returns.
 	decoder := json.NewDecoder(io.LimitReader(r.Body, 64*1024))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {

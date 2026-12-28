@@ -116,9 +116,7 @@ func (m *StateMachine) Definition() StateMachineDefinition {
 	}
 
 	statuses := make([]PaymentStatusDefinition, 0, len(paymentStatusDefinitions))
-	for _, definition := range paymentStatusDefinitions {
-		statuses = append(statuses, definition)
-	}
+	statuses = append(statuses, paymentStatusDefinitions...)
 
 	return StateMachineDefinition{
 		Statuses:         statuses,

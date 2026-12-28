@@ -160,7 +160,7 @@ func (m *InteractionMapper) mapPurchaseInteraction(envelope Envelope, receivedAt
 			Metadata:    metadata,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("%w: item %d: %v", domain.ErrInvalidInteraction, index, err)
+			return nil, fmt.Errorf("%w: item %d: %w", domain.ErrInvalidInteraction, index, err)
 		}
 		interactions = append(interactions, interaction)
 	}
@@ -267,7 +267,7 @@ func decodePayload(raw []byte, dst any) error {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {
-		return fmt.Errorf("%w: invalid payload: %v", domain.ErrInvalidInteraction, err)
+		return fmt.Errorf("%w: invalid payload: %w", domain.ErrInvalidInteraction, err)
 	}
 	var extra struct{}
 	if err := decoder.Decode(&extra); err != io.EOF {

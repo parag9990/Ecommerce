@@ -34,7 +34,7 @@ func (r *TypesenseProductRepository) UpsertProduct(ctx context.Context, doc doma
 		return err
 	}
 	if _, err := r.client.Collection(r.collection).Documents().Upsert(ctx, doc); err != nil {
-		return fmt.Errorf("%w: upsert product %q: %v", domain.ErrProductIndexUnavailable, doc.ID, err)
+		return fmt.Errorf("%w: upsert product %q: %w", domain.ErrProductIndexUnavailable, doc.ID, err)
 	}
 	return nil
 }
@@ -48,7 +48,7 @@ func (r *TypesenseProductRepository) DeleteProduct(ctx context.Context, productI
 		if isTypesenseStatus(err, http.StatusNotFound) {
 			return nil
 		}
-		return fmt.Errorf("%w: delete product %q: %v", domain.ErrProductIndexUnavailable, productID, err)
+		return fmt.Errorf("%w: delete product %q: %w", domain.ErrProductIndexUnavailable, productID, err)
 	}
 	return nil
 }
@@ -88,7 +88,7 @@ func (r *TypesenseProductRepository) SearchProducts(ctx context.Context, query d
 
 	result, err := r.client.Collection(r.collection).Documents().Search(ctx, params)
 	if err != nil {
-		return domain.ProductSearchResult{}, fmt.Errorf("%w: search products: %v", domain.ErrSearchBackendUnavailable, err)
+		return domain.ProductSearchResult{}, fmt.Errorf("%w: search products: %w", domain.ErrSearchBackendUnavailable, err)
 	}
 	return mapProductSearchResult(result), nil
 }

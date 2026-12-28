@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/parag/ecommerce/backend/services/user-service/internal/domain"
 )
 
@@ -37,7 +39,7 @@ func (r *MySQLUserRepository) ListUsersForAdmin(ctx context.Context, query, stat
 	if err != nil {
 		return AdminUserPage{}, fmt.Errorf("list admin users: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	users := make([]domain.User, 0, limit)
 	for rows.Next() {
 		user, err := scanUser(rows)
@@ -68,7 +70,7 @@ func (r *MySQLSellerRepository) ListSellersForAdmin(ctx context.Context, query, 
 	if err != nil {
 		return AdminSellerPage{}, fmt.Errorf("list admin sellers: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	sellers := make([]domain.SellerProfile, 0, limit)
 	for rows.Next() {
 		seller, err := scanSellerProfile(rows)

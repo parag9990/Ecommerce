@@ -154,5 +154,5 @@ func mapTypesenseSynonymError(operation string, err error) error {
 			return fmt.Errorf("%w: %s failed with status %d", domain.ErrSearchBackendUnavailable, operation, httpErr.Status)
 		}
 	}
-	return fmt.Errorf("%w: %s: %v", domain.ErrSearchBackendUnavailable, operation, err)
+	return fmt.Errorf("%w: %s: %w", domain.ErrSearchBackendUnavailable, operation, err)
 }

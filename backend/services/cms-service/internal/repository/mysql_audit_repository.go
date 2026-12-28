@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/domain"
 )
 
@@ -186,7 +188,7 @@ WHERE seller_id = ?`)
 	if err != nil {
 		return domain.AuditLogPage{}, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	entries := make([]domain.AuditEntry, 0, limit+1)
 	for rows.Next() {

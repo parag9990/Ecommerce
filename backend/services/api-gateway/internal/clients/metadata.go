@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	gatewayauth "ecommerce/api-gateway/internal/auth"
+
 	"google.golang.org/grpc/metadata"
 )
 

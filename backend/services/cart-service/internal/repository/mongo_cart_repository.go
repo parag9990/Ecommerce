@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cart-service/internal/domain"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -45,7 +47,7 @@ func (r *MongoCartRepository) FindCartByID(ctx context.Context, cartID string) (
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, domain.ErrCartNotFound
 		}
-		return nil, fmt.Errorf("%w: find cart by id: %v", domain.ErrCartStoreUnavailable, err)
+		return nil, fmt.Errorf("%w: find cart by id: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	return &cart, nil
 }
@@ -62,7 +64,7 @@ func (r *MongoCartRepository) FindActiveByOwner(ctx context.Context, owner domai
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, domain.ErrCartNotFound
 		}
-		return nil, fmt.Errorf("%w: find active cart: %v", domain.ErrCartStoreUnavailable, err)
+		return nil, fmt.Errorf("%w: find active cart: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	return &cart, nil
 }
@@ -89,7 +91,7 @@ func (r *MongoCartRepository) FindActiveGuestCartByID(ctx context.Context, cartI
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, domain.ErrCartNotFound
 		}
-		return nil, fmt.Errorf("%w: find active guest cart: %v", domain.ErrCartStoreUnavailable, err)
+		return nil, fmt.Errorf("%w: find active guest cart: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	return &cart, nil
 }
@@ -150,20 +152,20 @@ func (r *MongoCartRepository) FindExpiredActiveCarts(ctx context.Context, now ti
 
 	cursor, err := r.collection.Find(ctx, filter, findOptions)
 	if err != nil {
-		return nil, fmt.Errorf("%w: find expired active carts: %v", domain.ErrCartStoreUnavailable, err)
+		return nil, fmt.Errorf("%w: find expired active carts: %w", domain.ErrCartStoreUnavailable, err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	candidates := make([]domain.ExpiredCartCandidate, 0)
 	for cursor.Next(ctx) {
 		var candidate domain.ExpiredCartCandidate
 		if err := cursor.Decode(&candidate); err != nil {
-			return nil, fmt.Errorf("%w: decode expired active cart: %v", domain.ErrCartStoreUnavailable, err)
+			return nil, fmt.Errorf("%w: decode expired active cart: %w", domain.ErrCartStoreUnavailable, err)
 		}
 		candidates = append(candidates, candidate)
 	}
 	if err := cursor.Err(); err != nil {
-		return nil, fmt.Errorf("%w: iterate expired active carts: %v", domain.ErrCartStoreUnavailable, err)
+		return nil, fmt.Errorf("%w: iterate expired active carts: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	return candidates, nil
 }
@@ -185,7 +187,7 @@ func (r *MongoCartRepository) MarkCartsExpired(ctx context.Context, cartIDs []st
 	update := expireCartUpdate(now)
 	result, err := r.collection.UpdateMany(ctx, filter, update)
 	if err != nil {
-		return 0, fmt.Errorf("%w: mark carts expired: %v", domain.ErrCartStoreUnavailable, err)
+		return 0, fmt.Errorf("%w: mark carts expired: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	return result.ModifiedCount, nil
 }
@@ -210,7 +212,7 @@ func (r *MongoCartRepository) ExpireActiveCart(ctx context.Context, cartID strin
 	}
 	result, err := r.collection.UpdateOne(ctx, filter, expireCartUpdate(now))
 	if err != nil {
-		return false, fmt.Errorf("%w: expire active cart: %v", domain.ErrCartStoreUnavailable, err)
+		return false, fmt.Errorf("%w: expire active cart: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	return result.ModifiedCount > 0, nil
 }
@@ -243,7 +245,7 @@ func (r *MongoCartRepository) MergeGuestIntoUser(ctx context.Context, userCart *
 
 	session, err := r.collection.Database().Client().StartSession()
 	if err != nil {
-		return fmt.Errorf("%w: start merge transaction: %v", domain.ErrCartStoreUnavailable, err)
+		return fmt.Errorf("%w: start merge transaction: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	defer session.EndSession(ctx)
 
@@ -286,7 +288,7 @@ func (r *MongoCartRepository) insertActiveCart(ctx context.Context, cart *domain
 		if mongo.IsDuplicateKeyError(err) {
 			return domain.ErrActiveCartExists
 		}
-		return fmt.Errorf("%w: create active cart: %v", domain.ErrCartStoreUnavailable, err)
+		return fmt.Errorf("%w: create active cart: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	return nil
 }
@@ -313,7 +315,7 @@ func (r *MongoCartRepository) saveActiveCartWithVersion(ctx context.Context, car
 	}
 	result, err := r.collection.UpdateOne(ctx, filter, update)
 	if err != nil {
-		return fmt.Errorf("%w: save cart: %v", domain.ErrCartStoreUnavailable, err)
+		return fmt.Errorf("%w: save cart: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	if result.MatchedCount == 0 {
 		return domain.ErrCartVersionConflict
@@ -340,7 +342,7 @@ func (r *MongoCartRepository) markGuestCartMergedWithVersion(ctx context.Context
 	}
 	result, err := r.collection.UpdateOne(ctx, filter, update)
 	if err != nil {
-		return fmt.Errorf("%w: mark guest cart merged: %v", domain.ErrCartStoreUnavailable, err)
+		return fmt.Errorf("%w: mark guest cart merged: %w", domain.ErrCartStoreUnavailable, err)
 	}
 	if result.MatchedCount == 0 {
 		return domain.ErrCartVersionConflict

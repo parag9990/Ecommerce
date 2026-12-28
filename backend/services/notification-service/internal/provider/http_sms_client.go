@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
 )
 
 type HTTPSMSClientConfig struct {
@@ -83,7 +85,7 @@ func (c *HTTPSMSClient) Deliver(ctx context.Context, phoneE164, textBody string)
 		}
 		return "", ErrProviderUnavailable
 	}
-	defer response.Body.Close()
+	defer func() { cleanup.Report(response.Body.Close()) }()
 	if response.StatusCode >= http.StatusBadRequest && response.StatusCode < http.StatusInternalServerError {
 		return "", ErrProviderRejected
 	}

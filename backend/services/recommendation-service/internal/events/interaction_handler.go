@@ -266,7 +266,7 @@ func (h *InteractionHandler) ingestWithRetry(ctx context.Context, interactions [
 			return result, attempt, err
 		}
 	}
-	return usecase.InteractionIngestionResult{}, h.maxRetryAttempts, fmt.Errorf("%w: max retry attempts exceeded: %v", domain.ErrRecommendationStorage, lastErr)
+	return usecase.InteractionIngestionResult{}, h.maxRetryAttempts, fmt.Errorf("%w: max retry attempts exceeded: %w", domain.ErrRecommendationStorage, lastErr)
 }
 
 func retryableIngestionError(err error) bool {

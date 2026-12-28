@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/parag/ecommerce/backend/services/user-service/internal/domain"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/usecase"
 )
@@ -95,7 +97,7 @@ func (r *MySQLAddressRepository) ListAddresses(ctx context.Context, userID strin
 		logRepositoryError(ctx, r.logger, "list_addresses", err)
 		return nil, fmt.Errorf("query user addresses: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	addresses := make([]domain.Address, 0, limit)
 	for rows.Next() {

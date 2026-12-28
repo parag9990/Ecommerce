@@ -591,13 +591,6 @@ func (s *InventoryService) mapStockMutationError(err error) error {
 	}
 }
 
-func (s *InventoryService) mapReservationWriteError(err error, operation string) error {
-	if errors.Is(err, repository.ErrWriteConflict) {
-		return serviceError(ErrorKindConflict, ErrorCodeInventoryWriteConflict, operation+" conflicted with another inventory operation", err)
-	}
-	return fmt.Errorf("%s: %w", operation, err)
-}
-
 func (s *InventoryService) terminalStatusMatches(
 	ctx context.Context,
 	reservationID string,

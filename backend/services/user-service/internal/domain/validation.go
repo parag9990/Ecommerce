@@ -127,17 +127,6 @@ func validateOptionalHTTPURL(v *validationCollector, field string, value *string
 	v.addAll(validationErr.Fields)
 }
 
-func validateRequiredHTTPSURL(v *validationCollector, field string, value string, maxLength int) {
-	if strings.TrimSpace(value) == "" {
-		v.add(field, "is required")
-		return
-	}
-
-	var validationErr sharedvalidation.Error
-	sharedvalidation.ValidateOptionalHTTPSURL(&validationErr, field, value, maxLength)
-	v.addAll(validationErr.Fields)
-}
-
 func validateOptionalGSTNumber(v *validationCollector, field string, value *string) {
 	if value == nil {
 		return

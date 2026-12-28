@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -28,12 +30,12 @@ func main() {
 		logger.Error("session.local.mongo_connect_failed", "error", err)
 		os.Exit(1)
 	}
-	defer mongoClient.Disconnect(context.Background())
+	defer cleanup.WithContext(mongoClient.Disconnect, context.Background())
 	redisClient := redis.NewClient(&redis.Options{
 		Addr:     env("SESSION_REDIS_ADDR", "localhost:6379"),
 		Password: env("SESSION_REDIS_PASSWORD", ""),
 	})
-	defer redisClient.Close()
+	defer cleanup.Close(redisClient)
 
 	if err := probe(ctx, mongoClient, redisClient); err != nil {
 		logger.Error("session.local.dependency_probe_failed", "error", err)
