@@ -10,6 +10,8 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --store
 ARG VITE_API_BASE_URL=http://localhost:8080
 ARG VITE_GRPC_WEB_BASE_URL=http://localhost:8099
 ARG VITE_APP_ENV=local
+ARG VITE_PAYMENT_PROVIDERS=
+ENV VITE_PAYMENT_PROVIDERS=$VITE_PAYMENT_PROVIDERS
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL VITE_GRPC_WEB_BASE_URL=$VITE_GRPC_WEB_BASE_URL VITE_APP_ENV=$VITE_APP_ENV
 RUN pnpm --filter user-app build
 FROM nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce

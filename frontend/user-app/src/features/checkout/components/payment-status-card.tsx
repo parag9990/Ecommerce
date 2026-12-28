@@ -38,7 +38,9 @@ export function PaymentStatusCard({
       </h1>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
         {isSuccess
-          ? 'We received the payment response and are checking the latest order status.'
+          ? order?.total?.amount === 0 && order.status === 'paid'
+            ? 'Your coupon covered the full order. No payment was taken.'
+            : 'We received the payment response and are checking the latest order status.'
           : 'The payment was not completed. You can retry payment or return to your cart.'}
       </p>
 

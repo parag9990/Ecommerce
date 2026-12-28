@@ -1,21 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 
 import { Alert } from '../../../components/ui/alert';
 import { Button } from '../../../components/ui/button';
 import { EmptyState } from '../../../components/ui/empty-state';
+import { ApiError } from '../../../lib/http';
 import { env } from '../../../lib/env';
 import { queryKeys } from '../../../lib/query-keys';
 import { routePaths } from '../../../routes/route-paths';
-import { readCartCouponCode } from '../../cart/cart-coupon';
+import { previewCoupon } from '../../cart/api/cart.api';
+import { clearCartCouponCode, readCartCouponCode } from '../../cart/cart-coupon';
 import { useCartQuery } from '../../cart/hooks/use-cart-query';
 import { useAddressesQuery } from '../../addresses/hooks/use-addresses-query';
-import { createCheckout } from '../api/checkout.api';
+import { createCheckout, getOrder } from '../api/checkout.api';
 import { checkoutSchema, type CheckoutFormValues } from '../checkout-schema';
-import { getCheckoutIdempotencyKey } from '../checkout-idempotency';
+import { getCheckoutIdempotencyKey, resetCheckoutIdempotencyKey } from '../checkout-idempotency';
 import { AddressStep } from '../components/address-step';
 import { CheckoutProgress } from '../components/checkout-progress';
 import { OrderReviewStep } from '../components/order-review-step';
@@ -29,8 +31,20 @@ function getErrorMessage(error: unknown, fallback: string) {
 
 export function CheckoutPage() {
   const [error, setError] = useState<string>();
+  const [coveredOrder, setCoveredOrder] = useState<string>();
   const [orderId, setOrderId] = useState<string>();
   const [paymentIntent, setPaymentIntent] = useState<PaymentIntentResponse>();
+  const localPayment = env.appEnv === 'local' && env.paymentProviders[0] === 'mock' && paymentIntent?.provider === 'stripe';
+  const paymentOrder = useQuery({
+    queryKey: queryKeys.orders.detail(orderId ?? ''),
+    queryFn: ({ signal }) => getOrder(orderId ?? '', signal),
+    enabled: Boolean(orderId && localPayment),
+    refetchInterval: ({ state }) =>
+      state.dataUpdateCount < 15 && state.data?.status === 'pending_payment'
+        ? 2000
+        : false,
+    retry: 1,
+  });
   const queryClient = useQueryClient();
   const cartQuery = useCartQuery();
   const addressesQuery = useAddressesQuery();
@@ -68,10 +82,25 @@ export function CheckoutPage() {
   );
   const cart = cartQuery.data;
   const items = cart?.items ?? [];
+  const coupon = useQuery({
+    queryKey: ['checkout-preview', cart?.cart_id, items, couponCode],
+    enabled: Boolean(cart?.cart_id && couponCode),
+    queryFn: () => previewCoupon({ cart_id: cart?.cart_id, coupon_code: couponCode ?? '' }),
+    retry: false,
+  });
+  const discount = coupon.data?.discount;
+  const subtotal = cart?.subtotal?.amount ?? 0;
+  const applicable = coupon.data?.valid && discount?.currency === cart?.subtotal?.currency &&
+    (discount?.amount ?? 0) > 0 && (discount?.amount ?? 0) <= subtotal;
+  const covered = applicable && discount?.amount === subtotal;
+  const reviewedCart = applicable && cart
+    ? { ...cart, discount, total: { ...cart.subtotal, amount: subtotal - (discount?.amount ?? 0) } }
+    : cart;
   const hasOutOfStockItem = items.some(
     (item) => item.stock_status === 'out_of_stock',
   );
   const submitDisabled =
+    (Boolean(couponCode) && (!applicable || coupon.isFetching)) ||
     isSubmitting ||
     checkoutMutation.isPending ||
     addresses.length === 0 ||
@@ -106,16 +135,31 @@ export function CheckoutPage() {
         cart_id: cart.cart_id,
         coupon_code: values.coupon_code?.trim().toUpperCase() || undefined,
         idempotency_key: getCheckoutIdempotencyKey(),
-        payment_provider: values.payment_provider,
+        payment_provider:
+          env.appEnv === 'local' && values.payment_provider === 'mock'
+            ? 'stripe'
+            : values.payment_provider,
       });
 
+      if (response.order?.status === 'paid' && response.order.total?.amount === 0 &&
+          response.order.order_id && !response.payment_intent) {
+        clearCartCouponCode();
+        setCoveredOrder(response.order.order_id);
+        return;
+      }
       if (!response.payment_intent) {
         throw new Error('Payment intent was not returned by checkout.');
       }
 
+      clearCartCouponCode();
       setOrderId(response.order?.order_id);
       setPaymentIntent(response.payment_intent);
     } catch (submitError) {
+      if (values.coupon_code && submitError instanceof ApiError &&
+          submitError.code === 'FAILED_PRECONDITION' && submitError.message.includes('coupon unavailable')) {
+        resetCheckoutIdempotencyKey();
+        void coupon.refetch();
+      }
       setError(getErrorMessage(submitError, 'Checkout could not be created.'));
     }
   }
@@ -131,6 +175,10 @@ export function CheckoutPage() {
   const pageError = error ?? loadError;
   const isLoading = cartQuery.isLoading || addressesQuery.isLoading;
 
+  if (coveredOrder) {
+    return <Navigate replace to={routePaths.checkoutSuccess + '?order_id=' + encodeURIComponent(coveredOrder)} />;
+  }
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -143,6 +191,25 @@ export function CheckoutPage() {
           <div className="h-64 animate-pulse rounded-md bg-slate-200" />
         </div>
       </div>
+    );
+  }
+
+  if (localPayment && orderId) {
+    const status = paymentOrder.data?.status;
+    if (status === 'paid' || status === 'payment_failed') {
+      const path = status === 'paid' ? routePaths.checkoutSuccess : routePaths.checkoutFailure;
+      const params = new URLSearchParams({ order_id: orderId });
+      if (paymentIntent?.payment_id) params.set('payment_id', paymentIntent.payment_id);
+      return <Navigate replace to={path + '?' + params.toString()} />;
+    }
+    return (
+      <section className="mx-auto max-w-xl space-y-4">
+        <h1 className="text-xl font-semibold">Local mock payment</h1>
+        <p role="status">Waiting for confirmation. No money will be charged.</p>
+        <Link className="text-blue-700" to={routePaths.orderDetail(orderId)}>
+          Check order status
+        </Link>
+      </section>
     );
   }
 
@@ -212,12 +279,12 @@ export function CheckoutPage() {
             <p className="text-sm text-red-700">{errors.address_id.message}</p>
           ) : null}
 
-          <PaymentStep
+          {covered ? <p>No payment required.</p> : <PaymentStep
             onProviderChange={(provider) => {
               setValue('payment_provider', provider, { shouldValidate: true });
             }}
             selectedProvider={selectedPaymentProvider}
-          />
+          />}
           {errors.payment_provider ? (
             <p className="text-sm text-red-700">
               {errors.payment_provider.message}
@@ -226,11 +293,20 @@ export function CheckoutPage() {
         </div>
 
         <aside className="space-y-4 rounded-md border border-slate-200 bg-white p-4">
-          <OrderReviewStep cart={cart} couponCode={couponCode} />
+          {couponCode && !applicable ? (
+            <p role="status">{coupon.isFetching ? 'Checking coupon…' : 'Coupon unavailable. Remove it or return to the cart.'}</p>
+          ) : null}
+          {couponCode ? (
+            <button type="button" onClick={() => {
+              clearCartCouponCode();
+              setValue('coupon_code', '');
+            }}>Remove coupon</button>
+          ) : null}
+          <OrderReviewStep cart={reviewedCart} couponCode={couponCode} />
           <Button disabled={submitDisabled} fullWidth type="submit">
             {isSubmitting || checkoutMutation.isPending
-              ? 'Creating payment'
-              : 'Create payment'}
+              ? 'Placing order…'
+              : covered ? 'Place order' : 'Create payment'}
           </Button>
         </aside>
       </form>
