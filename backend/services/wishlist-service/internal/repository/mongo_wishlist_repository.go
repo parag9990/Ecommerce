@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/backend/services/wishlist-service/internal/domain"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -293,7 +295,7 @@ func (r *MongoWishlistRepository) StreamPriceDropCandidates(
 	if err != nil {
 		return fmt.Errorf("find wishlist price-drop candidates for product %q variant %q: %w", strings.TrimSpace(productID), strings.TrimSpace(variantID), err)
 	}
-	defer cursor.Close(contextOrBackground(ctx))
+	defer cleanup.WithContext(cursor.Close, contextOrBackground(ctx))
 
 	for cursor.Next(contextOrBackground(ctx)) {
 		var document WishlistDocument

@@ -484,7 +484,7 @@ func (uc *ProductModerationUsecase) recordAudit(ctx context.Context, action doma
 			slog.String("request_id", requestID),
 			slog.String("error", err.Error()),
 		)
-		return fmt.Errorf("%w: %v", domain.ErrAuditWriteFailed, err)
+		return fmt.Errorf("%w: %w", domain.ErrAuditWriteFailed, err)
 	}
 	return nil
 }

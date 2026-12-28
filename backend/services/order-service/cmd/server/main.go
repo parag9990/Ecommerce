@@ -15,6 +15,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/clients"
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/config"
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/events"
@@ -44,7 +46,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 	db.SetConnMaxLifetime(5 * time.Minute)
 	db.SetMaxIdleConns(10)
 	db.SetMaxOpenConns(30)
@@ -116,7 +118,7 @@ func run(logger *slog.Logger) error {
 		if publisherErr != nil {
 			return publisherErr
 		}
-		defer publisher.Close()
+		defer cleanup.Close(publisher)
 		worker, workerErr := events.NewOutboxWorker(outbox, publisher, cfg.OrderOutboxWorkerConfig(), logger)
 		if workerErr != nil {
 			return workerErr
@@ -177,7 +179,7 @@ func serviceMux(db *sql.DB, paymentResults paymentResultExecutor, orders adminOr
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-		defer r.Body.Close()
+		defer cleanup.Close(r.Body)
 		var envelope paymentEventEnvelope
 		decoder := json.NewDecoder(r.Body)
 		decoder.DisallowUnknownFields()

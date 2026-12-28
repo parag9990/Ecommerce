@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/search-service/internal/domain"
 )
 
@@ -68,12 +70,12 @@ func (c *HTTPSessionEventClient) IngestSearchEvent(ctx context.Context, event do
 
 	body, err := json.Marshal(sessionEventRequestFromZeroResult(event))
 	if err != nil {
-		return fmt.Errorf("%w: encode request: %v", domain.ErrSessionEventUnavailable, err)
+		return fmt.Errorf("%w: encode request: %w", domain.ErrSessionEventUnavailable, err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint(), bytes.NewReader(body))
 	if err != nil {
-		return fmt.Errorf("%w: build request: %v", domain.ErrSessionEventUnavailable, err)
+		return fmt.Errorf("%w: build request: %w", domain.ErrSessionEventUnavailable, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -83,9 +85,9 @@ func (c *HTTPSessionEventClient) IngestSearchEvent(ctx context.Context, event do
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("%w: call session service: %v", domain.ErrSessionEventUnavailable, err)
+		return fmt.Errorf("%w: call session service: %w", domain.ErrSessionEventUnavailable, err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxSessionEventResponseBytes))

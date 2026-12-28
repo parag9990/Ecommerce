@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"product-service/internal/domain"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -324,7 +326,7 @@ func (r *MongoProductRepository) ListProducts(ctx context.Context, filter Produc
 	if err != nil {
 		return nil, 0, fmt.Errorf("list readable products: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var docs []productDocument
 	if err := cursor.All(ctx, &docs); err != nil {
@@ -355,7 +357,7 @@ func (r *MongoProductRepository) BatchGetProducts(ctx context.Context, filter Pr
 	if err != nil {
 		return nil, fmt.Errorf("batch get readable products: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var docs []productDocument
 	if err := cursor.All(ctx, &docs); err != nil {
@@ -400,7 +402,7 @@ func (r *MongoProductRepository) ListCategories(ctx context.Context, filter Cate
 	if err != nil {
 		return nil, fmt.Errorf("list readable categories: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var docs []categoryDocument
 	if err := cursor.All(ctx, &docs); err != nil {

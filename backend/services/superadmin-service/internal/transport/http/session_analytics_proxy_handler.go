@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/superadmin-service/internal/domain"
 	"ecommerce/superadmin-service/internal/logging"
 	"ecommerce/superadmin-service/internal/usecase"
@@ -64,7 +66,7 @@ func (h *SessionAnalyticsProxyHandler) proxy(w http.ResponseWriter, r *http.Requ
 		writeError(w, r, err)
 		return
 	}
-	defer response.Body.Close()
+	defer func() { cleanup.Report(response.Body.Close()) }()
 	removeProxyHopHeaders(response.Header)
 	for key, values := range response.Header {
 		for _, value := range values {

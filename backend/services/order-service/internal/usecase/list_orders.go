@@ -75,10 +75,6 @@ func (u *ListOrdersUsecase) Execute(ctx context.Context, query ListOrdersQuery) 
 	return page, nil
 }
 
-func (u *ListOrdersUsecase) encodeToken(cursor OrderCursor) (string, error) {
-	return encodePageToken(u.tokenKey, cursor)
-}
-
 func (u *ListOrdersUsecase) decodeToken(token string) (*OrderCursor, error) {
 	return decodePageToken(u.tokenKey, token)
 }

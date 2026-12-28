@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/superadmin-service/internal/domain"
 
 	"github.com/go-sql-driver/mysql"
@@ -124,7 +126,7 @@ func (r *MySQLReviewTaskRepository) ListByResource(ctx context.Context, resource
 	if err != nil {
 		return nil, fmt.Errorf("list admin review tasks by resource: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	tasks := make([]domain.ReviewTask, 0)
 	for rows.Next() {

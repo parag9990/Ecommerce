@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cart-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/cart-service/internal/usecase"
 )
@@ -178,7 +180,7 @@ func (h *Handler) handleAddItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-	defer r.Body.Close()
+	defer cleanup.Close(r.Body)
 
 	var req addItemRequest
 	decoder := json.NewDecoder(r.Body)
@@ -216,7 +218,7 @@ func (h *Handler) handleCartItem(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-	defer r.Body.Close()
+	defer cleanup.Close(r.Body)
 
 	var req updateItemRequest
 	decoder := json.NewDecoder(r.Body)
@@ -276,7 +278,7 @@ func (h *Handler) handleApplyCouponPreview(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-	defer r.Body.Close()
+	defer cleanup.Close(r.Body)
 
 	var req couponPreviewRequest
 	decoder := json.NewDecoder(r.Body)
@@ -304,7 +306,7 @@ func (h *Handler) handleMergeGuestCart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-	defer r.Body.Close()
+	defer cleanup.Close(r.Body)
 
 	var req mergeCartRequest
 	decoder := json.NewDecoder(r.Body)

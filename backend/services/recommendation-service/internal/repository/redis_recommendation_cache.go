@@ -77,7 +77,7 @@ func (c *RedisRecommendationCache) Ping(ctx context.Context) error {
 		return fmt.Errorf("%w: redis cache is not configured", domain.ErrRecommendationStorage)
 	}
 	if err := c.client.Ping(ctx).Err(); err != nil {
-		return fmt.Errorf("%w: ping redis: %v", domain.ErrRecommendationStorage, err)
+		return fmt.Errorf("%w: ping redis: %w", domain.ErrRecommendationStorage, err)
 	}
 	return nil
 }
@@ -93,7 +93,7 @@ func (c *RedisRecommendationCache) Get(ctx context.Context, key string) (domain.
 		if errors.Is(err, redis.Nil) {
 			return domain.CachedRecommendation{}, 0, domain.ErrRecommendationCacheMiss
 		}
-		return domain.CachedRecommendation{}, 0, fmt.Errorf("%w: get cache key: %v", domain.ErrRecommendationStorage, err)
+		return domain.CachedRecommendation{}, 0, fmt.Errorf("%w: get cache key: %w", domain.ErrRecommendationStorage, err)
 	}
 
 	var cached domain.CachedRecommendation
@@ -135,10 +135,10 @@ func (c *RedisRecommendationCache) Set(ctx context.Context, key string, cached d
 
 	payload, err := json.Marshal(cached)
 	if err != nil {
-		return fmt.Errorf("%w: marshal cache payload: %v", domain.ErrRecommendationStorage, err)
+		return fmt.Errorf("%w: marshal cache payload: %w", domain.ErrRecommendationStorage, err)
 	}
 	if err := c.client.Set(ctx, key, payload, ttl).Err(); err != nil {
-		return fmt.Errorf("%w: set cache key: %v", domain.ErrRecommendationStorage, err)
+		return fmt.Errorf("%w: set cache key: %w", domain.ErrRecommendationStorage, err)
 	}
 	return nil
 }
@@ -155,7 +155,7 @@ func (c *RedisRecommendationCache) Delete(ctx context.Context, keys ...string) e
 		return nil
 	}
 	if err := c.client.Del(ctx, trimmed...).Err(); err != nil {
-		return fmt.Errorf("%w: delete cache key: %v", domain.ErrRecommendationStorage, err)
+		return fmt.Errorf("%w: delete cache key: %w", domain.ErrRecommendationStorage, err)
 	}
 	return nil
 }
@@ -247,7 +247,7 @@ func (c *RedisRecommendationCache) InvalidateInteractions(ctx context.Context, i
 			pipe.Set(ctx, key, "1", c.dirtyTTL)
 		}
 		if _, err := pipe.Exec(ctx); err != nil {
-			return fmt.Errorf("%w: mark dirty cache keys: %v", domain.ErrRecommendationStorage, err)
+			return fmt.Errorf("%w: mark dirty cache keys: %w", domain.ErrRecommendationStorage, err)
 		}
 	}
 	return nil
@@ -260,7 +260,7 @@ func (c *RedisRecommendationCache) AcquireRebuildLock(ctx context.Context, lockK
 	}
 	ok, err := c.client.SetNX(ctx, lockKey, "1", c.lockTTL).Result()
 	if err != nil {
-		return false, fmt.Errorf("%w: acquire rebuild lock: %v", domain.ErrRecommendationStorage, err)
+		return false, fmt.Errorf("%w: acquire rebuild lock: %w", domain.ErrRecommendationStorage, err)
 	}
 	return ok, nil
 }

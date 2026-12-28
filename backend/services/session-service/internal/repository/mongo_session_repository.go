@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/session-service/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -250,7 +252,7 @@ func (r *MongoSessionRepository) FindSessionByID(ctx context.Context, sessionID 
 		}
 		return domain.Session{}, fmt.Errorf("find session by id: %w", err)
 	}
-	return doc.Session.Normalize(), nil
+	return doc.Normalize(), nil
 }
 
 func (r *MongoSessionRepository) ListUserSessions(ctx context.Context, userID string, limit int) ([]domain.Session, error) {
@@ -270,7 +272,7 @@ func (r *MongoSessionRepository) ListUserSessions(ctx context.Context, userID st
 	if err != nil {
 		return nil, fmt.Errorf("list user sessions: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	sessions := make([]domain.Session, 0)
 	for cursor.Next(ctx) {
@@ -278,7 +280,7 @@ func (r *MongoSessionRepository) ListUserSessions(ctx context.Context, userID st
 		if err := cursor.Decode(&doc); err != nil {
 			return nil, fmt.Errorf("decode user session: %w", err)
 		}
-		sessions = append(sessions, doc.Session.Normalize())
+		sessions = append(sessions, doc.Normalize())
 	}
 	if err := cursor.Err(); err != nil {
 		return nil, fmt.Errorf("iterate user sessions: %w", err)
@@ -353,7 +355,7 @@ func (r *MongoSessionRepository) ListSessions(ctx context.Context, filter domain
 	if err != nil {
 		return nil, 0, fmt.Errorf("list sessions: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	sessions := make([]domain.Session, 0)
 	for cursor.Next(ctx) {
@@ -361,7 +363,7 @@ func (r *MongoSessionRepository) ListSessions(ctx context.Context, filter domain
 		if err := cursor.Decode(&doc); err != nil {
 			return nil, 0, fmt.Errorf("decode session: %w", err)
 		}
-		sessions = append(sessions, doc.Session.Normalize())
+		sessions = append(sessions, doc.Normalize())
 	}
 	if err := cursor.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterate sessions: %w", err)

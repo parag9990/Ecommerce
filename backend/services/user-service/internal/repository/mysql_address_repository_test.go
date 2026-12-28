@@ -6,6 +6,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/domain"
 )
@@ -15,7 +17,7 @@ func TestMySQLAddressRepositorySetDefaultAddress(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLAddressRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -50,7 +52,7 @@ func TestMySQLAddressRepositoryLockUserForAddressMutation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLAddressRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -74,7 +76,7 @@ func TestMySQLAddressRepositorySetDefaultAddressNotFoundRollsBack(t *testing.T) 
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLAddressRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -103,7 +105,7 @@ func TestMySQLAddressRepositoryDeleteAddressNotFound(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLAddressRepository(db, WithLogger(testLogger()))
 	if err != nil {

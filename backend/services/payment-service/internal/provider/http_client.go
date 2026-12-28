@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
 )
 
 const maxProviderResponseBytes int64 = 1 << 20
@@ -41,7 +43,7 @@ func executeProviderRequest(ctx context.Context, client *http.Client, req *http.
 			WithCause(err),
 		)
 	}
-	defer res.Body.Close()
+	defer func() { cleanup.Report(res.Body.Close()) }()
 
 	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusMultipleChoices {
 		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
@@ -74,7 +76,7 @@ func providerHTTPError(providerName string, operation string, statusCode int) er
 func sanitizedAuditPayload(values map[string]any) (json.RawMessage, error) {
 	payload, err := json.Marshal(values)
 	if err != nil {
-		return nil, fmt.Errorf("%w: create sanitized provider audit payload: %v", ErrInvalidProviderRequest, err)
+		return nil, fmt.Errorf("%w: create sanitized provider audit payload: %w", ErrInvalidProviderRequest, err)
 	}
 	if err := ValidateSanitizedJSONPayload(payload, false, "raw_provider_response"); err != nil {
 		return nil, err

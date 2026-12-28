@@ -94,17 +94,17 @@ func (uc *SellerAnalyticsUsecase) GetSellerAnalytics(ctx context.Context, input 
 	summary, err := uc.repo.GetSellerSummary(ctx, query)
 	if err != nil {
 		uc.logAnalyticsFailure(ctx, input, query, startedAt, "summary_query_failed", err)
-		return domain.SellerAnalytics{}, fmt.Errorf("%w: %v", domain.ErrAnalyticsUnavailable, err)
+		return domain.SellerAnalytics{}, fmt.Errorf("%w: %w", domain.ErrAnalyticsUnavailable, err)
 	}
 	conversion, err := uc.repo.GetSellerConversion(ctx, query)
 	if err != nil {
 		uc.logAnalyticsFailure(ctx, input, query, startedAt, "conversion_query_failed", err)
-		return domain.SellerAnalytics{}, fmt.Errorf("%w: %v", domain.ErrAnalyticsUnavailable, err)
+		return domain.SellerAnalytics{}, fmt.Errorf("%w: %w", domain.ErrAnalyticsUnavailable, err)
 	}
 	topProducts, err := uc.repo.ListTopProducts(ctx, query)
 	if err != nil {
 		uc.logAnalyticsFailure(ctx, input, query, startedAt, "top_products_query_failed", err)
-		return domain.SellerAnalytics{}, fmt.Errorf("%w: %v", domain.ErrAnalyticsUnavailable, err)
+		return domain.SellerAnalytics{}, fmt.Errorf("%w: %w", domain.ErrAnalyticsUnavailable, err)
 	}
 	topProducts = normalizeTopProducts(topProducts, query.Currency)
 
@@ -188,7 +188,7 @@ func (uc *SellerAnalyticsUsecase) validateQuery(query domain.AnalyticsQuery, tod
 		fields = append(fields, domain.FieldViolation{Field: "currency", Reason: "Currency must be a 3-letter ISO-style code."})
 	}
 	if len(fields) > 0 {
-		return fmt.Errorf("%w: %v", domain.ErrInvalidAnalyticsDateRange, domain.NewValidationError("Invalid analytics query.", fields))
+		return fmt.Errorf("%w: %w", domain.ErrInvalidAnalyticsDateRange, domain.NewValidationError("Invalid analytics query.", fields))
 	}
 	if query.From.After(query.To) {
 		return fmt.Errorf("%w: from date must be before or equal to to date", domain.ErrInvalidAnalyticsDateRange)

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/authctx"
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/identifier"
@@ -251,7 +253,7 @@ func TestRegisteredServiceRequiresTrustedCallerMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("grpc.NewClient() error = %v", err)
 	}
-	defer clientConn.Close()
+	defer cleanup.Close(clientConn)
 	client := orderv1.NewOrderServiceClient(clientConn)
 	healthClient := grpc_health_v1.NewHealthClient(clientConn)
 	healthResponse, err := healthClient.Check(context.Background(), &grpc_health_v1.HealthCheckRequest{

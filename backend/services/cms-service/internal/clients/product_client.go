@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/domain"
 )
 
@@ -166,13 +168,13 @@ func (c *HTTPProductClient) doProduct(req *http.Request) (domain.Product, error)
 			slog.String("url", req.URL.Redacted()),
 			slog.String("error", err.Error()),
 		)
-		return domain.Product{}, fmt.Errorf("%w: %v", domain.ErrProductServiceUnavailable, err)
+		return domain.Product{}, fmt.Errorf("%w: %w", domain.ErrProductServiceUnavailable, err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
-		return domain.Product{}, fmt.Errorf("%w: %v", domain.ErrProductServiceUnavailable, err)
+		return domain.Product{}, fmt.Errorf("%w: %w", domain.ErrProductServiceUnavailable, err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return domain.Product{}, mapProductHTTPError(resp.StatusCode, body)

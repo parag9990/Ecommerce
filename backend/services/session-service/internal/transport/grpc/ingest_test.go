@@ -2,9 +2,12 @@ package grpctransport
 
 import (
 	"context"
+	"errors"
 	"net"
 	"testing"
 	"time"
+
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
 
 	"github.com/example/ecommerce-platform/backend/services/session-service/internal/usecase"
 	sessionv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/session/v1"
@@ -30,13 +33,19 @@ func TestIngestRPC(t *testing.T) {
 	server := grpc.NewServer()
 	recorder := recordingIngester{make(chan usecase.IngestEventInput, 1)}
 	sessionv1.RegisterSessionServiceServer(server, &Handler{Ingest: recorder})
-	go server.Serve(listener)
-	defer server.Stop()
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(listener) }()
+	defer func() {
+		server.Stop()
+		if err := <-done; err != nil && !errors.Is(err, grpc.ErrServerStopped) {
+			t.Errorf("serve: %v", err)
+		}
+	}()
 	conn, err := grpc.NewClient(listener.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer cleanup.Close(conn)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	client := sessionv1.NewSessionServiceClient(conn)

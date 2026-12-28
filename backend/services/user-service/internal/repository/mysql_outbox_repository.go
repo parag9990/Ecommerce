@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/parag/ecommerce/backend/services/user-service/internal/events"
 )
 
@@ -119,7 +121,7 @@ func (r *MySQLOutboxRepository) LockPending(ctx context.Context, batchSize int, 
 		logRepositoryError(ctx, r.logger, "lock_pending_outbox_events", err)
 		return nil, fmt.Errorf("lock pending outbox events: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	locked := make([]events.OutboxEvent, 0, batchSize)
 	ids := make([]any, 0, batchSize)

@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/collectors"
+
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
@@ -43,7 +45,7 @@ func NewMetrics() *Metrics {
 		outboxPublishSeconds:     prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "wishlist_outbox_publish_seconds", Help: "Analytics event publish latency."}, []string{"event_type"}),
 	}
 	registry.MustRegister(
-		prometheus.NewGoCollector(), prometheus.NewProcessCollector(prometheus.ProcessCollectorOpts{}),
+		collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 		m.productEvents, m.productEventFailures, m.availabilityUpdates, m.priceDropCandidates,
 		m.priceDropNotifications, m.priceSnapshotUpdates, m.productProcessingSeconds,
 		m.productEventLagSeconds, m.outboxBatchSize, m.outboxPublished,

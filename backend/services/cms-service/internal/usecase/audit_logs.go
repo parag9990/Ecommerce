@@ -110,7 +110,7 @@ func (uc *AuditLogUsecase) ListAuditLogs(ctx context.Context, input ListAuditLog
 			slog.String("request_id", input.requestID()),
 			slog.String("error", err.Error()),
 		)
-		return domain.AuditLogPage{}, fmt.Errorf("%w: %v", domain.ErrAuditLogsUnavailable, err)
+		return domain.AuditLogPage{}, fmt.Errorf("%w: %w", domain.ErrAuditLogsUnavailable, err)
 	}
 
 	uc.logger.InfoContext(ctx, "cms.audit_logs.listed",

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/superadmin-service/internal/domain"
 	"ecommerce/superadmin-service/internal/logging"
 )
@@ -368,12 +370,12 @@ func doAdminServiceRequest(ctx context.Context, client *http.Client, logger logg
 		)
 		return domain.NewDownstreamUnavailable(resourceType+" service is unavailable", err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		if out == nil {
-			io.Copy(io.Discard, resp.Body)
-			return nil
+			_, err := io.Copy(io.Discard, resp.Body)
+			return err
 		}
 		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
 			return domain.NewDownstreamUnavailable(resourceType+" service returned an invalid response", err)

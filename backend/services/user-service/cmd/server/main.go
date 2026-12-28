@@ -14,6 +14,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/config"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/events"
@@ -49,7 +51,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	userRepo, err := repository.NewMySQLUserRepository(db, repository.WithLogger(logger))
 	if err != nil {
@@ -246,7 +248,7 @@ func openDatabase(ctx context.Context, cfg config.DatabaseConfig) (*sql.DB, erro
 	pingCtx, cancel := context.WithTimeout(ctx, cfg.PingTimeout)
 	defer cancel()
 	if err := db.PingContext(pingCtx); err != nil {
-		db.Close()
+		cleanup.Close(db)
 		return nil, fmt.Errorf("ping mysql: %w", err)
 	}
 	return db, nil

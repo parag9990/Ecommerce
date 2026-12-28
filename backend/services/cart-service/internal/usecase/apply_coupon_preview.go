@@ -235,7 +235,7 @@ func (u *ApplyCouponPreviewUsecase) validateCoupon(ctx context.Context, req Coup
 		if errors.Is(err, context.Canceled) {
 			return nil, err
 		}
-		return nil, fmt.Errorf("%w: %v", domain.ErrCouponPreviewUnavailable, err)
+		return nil, fmt.Errorf("%w: %w", domain.ErrCouponPreviewUnavailable, err)
 	}
 	return result, nil
 }

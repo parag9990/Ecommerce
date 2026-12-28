@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/domain"
 )
 
@@ -113,7 +115,7 @@ LIMIT ?`
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	products := make([]domain.TopProductMetric, 0, limit)
 	for rows.Next() {

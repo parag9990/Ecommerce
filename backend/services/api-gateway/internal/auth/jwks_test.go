@@ -37,7 +37,7 @@ func TestRemoteJWKSKeyProviderFetchesKeyByKID(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected rsa public key, got %T", key)
 	}
-	if publicKey.N.Cmp(privateKey.PublicKey.N) != 0 || publicKey.E != privateKey.PublicKey.E {
+	if publicKey.N.Cmp(privateKey.N) != 0 || publicKey.E != privateKey.E {
 		t.Fatal("expected fetched public key to match jwks")
 	}
 }

@@ -9,6 +9,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	_ "github.com/go-sql-driver/mysql"
 
 	"ecommerce/superadmin-service/internal/clients"
@@ -18,6 +20,7 @@ import (
 	"ecommerce/superadmin-service/internal/repository"
 	transporthttp "ecommerce/superadmin-service/internal/transport/http"
 	"ecommerce/superadmin-service/internal/usecase"
+
 	platformmiddleware "github.com/parag/ecommerce/backend/shared/platform/middleware"
 )
 
@@ -37,7 +40,7 @@ func main() {
 		os.Exit(1)
 	}
 	if db != nil {
-		defer db.Close()
+		defer cleanup.Close(db)
 	}
 
 	authz, err := usecase.NewAuthorizationService(repo, logger)
@@ -178,13 +181,13 @@ func buildPermissionRepository(ctx context.Context, cfg config.Config, logger lo
 	pingCtx, cancel := context.WithTimeout(ctx, cfg.DBPingTimeout)
 	defer cancel()
 	if err := db.PingContext(pingCtx); err != nil {
-		db.Close()
+		cleanup.Close(db)
 		return nil, nil, err
 	}
 
 	repo, err := repository.NewMySQLPermissionRepository(db)
 	if err != nil {
-		db.Close()
+		cleanup.Close(db)
 		return nil, nil, err
 	}
 	return db, repo, nil
