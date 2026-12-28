@@ -1,0 +1,57 @@
+services:
+  orderdb:
+    tmpfs: !reset []
+    volumes: [orders-data:/var/lib/mysql]
+  cmsdb:
+    tmpfs: !reset []
+    volumes: [cms-data:/var/lib/mysql]
+  orders:
+    networks:
+      default:
+        aliases: [order-service]
+    environment:
+      ORDER_PRODUCT_BASE_URL: http://products:8082
+      ORDER_PRODUCT_SERVICE_TOKEN: ${QA_KEY:?}
+      ORDER_PAYMENT_BASE_URL: http://payments:8080
+      ORDER_PAYMENT_INTERNAL_TOKEN: ${QA_KEY:?}
+      ORDER_PAYMENT_EVENTS_TOKEN: ${QA_KEY:?}
+  mongo:
+    image: mongo:8.0
+    command: ["mongod","--replSet","rs0","--bind_ip_all","--wiredTigerCacheSizeGB","0.25","--oplogSize","50"]
+    volumes: [stock-data:/data/db, stock-config:/data/configdb]
+  products:
+    image: ecommerce-local-product-service
+    env_file: ../../backend/services/product-service/.env.example
+    environment:
+      PRODUCT_MONGO_URI: mongodb://mongo:27017/product_db?replicaSet=rs0
+      PRODUCT_MONGO_AUTO_CREATE_COLLECTIONS: "true"
+      PRODUCT_INTERNAL_SERVICE_TOKEN: ${QA_KEY:?}
+      PRODUCT_EVENTS_ENABLED: "false"
+      PRODUCT_OUTBOX_WORKER_ENABLED: "false"
+  payments:
+    image: ecommerce-local-payment-service
+    env_file: ../../backend/services/payment-service/.env.example
+    environment:
+      PAYMENT_MYSQL_DSN: "root:${QA_KEY:?}@tcp(orderdb:3306)/payment_db?parseTime=true"
+      PAYMENT_INTERNAL_API_TOKEN: ${QA_KEY:?}
+      PAYMENT_EVENTS_AUTH_TOKEN: ${QA_KEY:?}
+      PAYMENT_ALLOWED_PROVIDERS: stripe_like
+      PAYMENT_DEFAULT_PROVIDER: stripe_like
+      STRIPE_LIKE_BASE_URL: http://127.0.0.1:8181
+      STRIPE_LIKE_PUBLIC_KEY: pk_test_${QA_KEY:?}
+      STRIPE_LIKE_SECRET_KEY: sk_test_${QA_KEY:?}
+      STRIPE_LIKE_WEBHOOK_SECRET: ${QA_KEY:?}
+  mock:
+    image: node:24-alpine
+    network_mode: service:payments
+    environment:
+      QA_MOCK_DB: /home/node/provider.sqlite
+      QA_WEBHOOK_KEY: ${QA_KEY:?}
+    volumes: ["../mock-payment.cjs:/mock.cjs:ro", "qa-mock-ledger:/home/node"]
+    command: ["node","/mock.cjs"]
+volumes:
+  orders-data:
+  cms-data:
+  stock-data:
+  stock-config:
+  qa-mock-ledger:

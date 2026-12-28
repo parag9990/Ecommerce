@@ -1,0 +1,43 @@
+networks:
+  default:
+    internal: true
+x-db: &db
+  image: mysql:8.4
+  command: ["--performance-schema=OFF","--innodb-buffer-pool-size=32M","--max-connections=25","--innodb-redo-log-capacity=32M"]
+  tmpfs: [/var/lib/mysql]
+  healthcheck:
+    test: ["CMD-SHELL","mysqladmin ping -h127.0.0.1 --silent"]
+    interval: 3s
+    retries: 40
+services:
+  orderdb:
+    <<: *db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${QA_KEY:?}
+      MYSQL_DATABASE: order_db
+  cmsdb:
+    <<: *db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${QA_KEY:?}
+      MYSQL_DATABASE: cms_db
+  fixture:
+    image: node:24-alpine
+    command: ["sleep","infinity"]
+    environment:
+      QA_KEY: ${QA_KEY:?}
+  cms:
+    image: ecommerce-local-cms-service
+    env_file: ../../backend/services/cms-service/.env.example
+    environment:
+      CMS_MYSQL_DSN: "root:${QA_KEY:?}@tcp(cmsdb:3306)/cms_db?parseTime=true"
+  orders:
+    image: ecommerce-local-order-service
+    env_file: ../../backend/services/order-service/.env.example
+    environment:
+      ORDER_MYSQL_DSN: "root:${QA_KEY:?}@tcp(orderdb:3306)/order_db?parseTime=true"
+      ORDER_GRPC_TRUSTED_CALLER_TOKEN: ${QA_KEY:?}
+      ORDER_EVENTS_ENABLED: "false"
+      ORDER_CMS_URL: http://fixture:8000
+      ORDER_CART_BASE_URL: http://fixture:8000
+      ORDER_PRODUCT_BASE_URL: http://fixture:8000
+      ORDER_PAYMENT_BASE_URL: http://fixture:8000
