@@ -109,7 +109,12 @@ func (q *RabbitQueue) Run(ctx context.Context, worker *Worker) error {
 	if ctx == nil {
 		return errors.New("notification retry queue context is required")
 	}
-	deliveries, err := q.consumer.ConsumeWithContext(ctx, AttemptQueue, "", false, false, false, false, nil)
+	// Run exits on ctx.Done. The owner closes the channel after workers return.
+	// ConsumeWithContext races asynchronous AMQP Cancel RPCs against that Close.
+	if ctx.Err() != nil {
+		return nil
+	}
+	deliveries, err := q.consumer.Consume(AttemptQueue, "", false, false, false, false, nil)
 	if err != nil {
 		return fmt.Errorf("consume notification delivery attempts: %w", err)
 	}
