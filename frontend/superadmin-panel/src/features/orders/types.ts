@@ -89,6 +89,7 @@ export type OrderDispute = {
 export type ManualReviewDecision = {
   decision: "mark_reviewing" | "resolve" | "escalate";
   reason: string;
+  category?: string;
   internal_note?: string;
 };
 

@@ -219,7 +219,7 @@ func FindSellableVariant(product *ProductForCart, variantID string) (*ProductVar
 			return nil, domain.ErrProductPriceInvalid
 		}
 		if err := domain.NewMoney(variant.PriceAmount, variant.Currency).Validate(); err != nil {
-			return nil, fmt.Errorf("%w: %v", domain.ErrProductPriceInvalid, err)
+			return nil, fmt.Errorf("%w: %w", domain.ErrProductPriceInvalid, err)
 		}
 		return variant, nil
 	}
@@ -245,7 +245,7 @@ func BuildProductVariantSnapshot(product *ProductForCart, variant *ProductVarian
 		StockQuantity: variant.StockQuantity,
 	}
 	if err := snapshot.UnitPrice.Validate(); err != nil {
-		return domain.ProductVariantSnapshot{}, fmt.Errorf("%w: %v", domain.ErrProductPriceInvalid, err)
+		return domain.ProductVariantSnapshot{}, fmt.Errorf("%w: %w", domain.ErrProductPriceInvalid, err)
 	}
 	return snapshot, nil
 }

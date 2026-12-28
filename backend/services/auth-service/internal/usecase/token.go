@@ -14,6 +14,7 @@ import (
 )
 
 type RefreshTokenRepository interface {
+	FindSessionRefreshToken(ctx context.Context, sessionID string) (domain.RefreshToken, error)
 	InsertRefreshToken(ctx context.Context, refreshToken domain.RefreshToken) error
 	FindRefreshTokenByHash(ctx context.Context, tokenHash string) (domain.RefreshToken, error)
 	RotateRefreshToken(ctx context.Context, oldTokenID string, next domain.RefreshToken, revokedAt time.Time) error
@@ -123,12 +124,13 @@ func (u *TokenUsecase) WithClock(clock Clock) {
 }
 
 type IssueTokenPairInput struct {
-	AccountID string
-	UserID    string
-	SessionID string
-	Roles     []string
-	SellerID  string
-	TenantID  string
+	verifiedLogin bool
+	AccountID     string
+	UserID        string
+	SessionID     string
+	Roles         []string
+	SellerID      string
+	TenantID      string
 }
 
 type TokenPair struct {
@@ -150,6 +152,7 @@ type RefreshTokenInput struct {
 }
 
 type LogoutInput struct {
+	AccessToken  string
 	RefreshToken string
 	AllDevices   bool
 	Reason       string
@@ -179,6 +182,7 @@ func (u *TokenUsecase) IssueTokenPair(ctx context.Context, input IssueTokenPairI
 	}
 
 	accessToken, err := u.issuer.IssueAccessToken(tokensecurity.AccessTokenInput{
+		MFA:       input.verifiedLogin,
 		UserID:    userID,
 		SessionID: sessionID,
 		Roles:     roles,
@@ -217,17 +221,24 @@ func (u *TokenUsecase) IssueTokenPair(ctx context.Context, input IssueTokenPairI
 }
 
 func (u *TokenUsecase) IssueTokenPairForAccount(ctx context.Context, accountID string) (TokenPair, error) {
+	return u.issueAccountPair(ctx, accountID, false)
+}
+func (u *TokenUsecase) IssueVerifiedLogin(ctx context.Context, accountID string) (TokenPair, error) {
+	return u.issueAccountPair(ctx, accountID, true)
+}
+func (u *TokenUsecase) issueAccountPair(ctx context.Context, accountID string, verified bool) (TokenPair, error) {
 	subject, roles, err := u.loadTokenContext(ctx, accountID)
 	if err != nil {
 		return TokenPair{}, err
 	}
 
 	return u.IssueTokenPair(ctx, IssueTokenPairInput{
-		AccountID: subject.AccountID,
-		UserID:    subject.UserID,
-		Roles:     roles,
-		SellerID:  subject.SellerID,
-		TenantID:  subject.TenantID,
+		verifiedLogin: verified,
+		AccountID:     subject.AccountID,
+		UserID:        subject.UserID,
+		Roles:         roles,
+		SellerID:      subject.SellerID,
+		TenantID:      subject.TenantID,
 	})
 }
 
@@ -305,17 +316,36 @@ func (u *TokenUsecase) RefreshToken(ctx context.Context, input RefreshTokenInput
 	}, nil
 }
 
+// A verified bearer can end only its own session. Account-wide logout
+// still requires the original refresh credential.
+func (u *TokenUsecase) logoutToken(ctx context.Context, input LogoutInput) (domain.RefreshToken, error) {
+	if input.RefreshToken == "" && !input.AllDevices && input.AccessToken != "" {
+		claims, err := u.VerifyAccessToken(ctx, input.AccessToken)
+		if err != nil || claims.SessionID == "" || claims.UserID == "" {
+			return domain.RefreshToken{}, domain.ErrInvalidAccessToken
+		}
+		row, err := u.refreshTokens.FindSessionRefreshToken(ctx, claims.SessionID)
+		if err != nil || row.SessionID != claims.SessionID {
+			return domain.RefreshToken{}, domain.ErrInvalidRefreshToken
+		}
+		subject, err := u.subjects.FindTokenSubject(ctx, row.AccountID)
+		if err != nil || subject.UserID != claims.UserID {
+			return domain.RefreshToken{}, domain.ErrInvalidAccessToken
+		}
+		return row, nil
+	}
+	hash, err := tokensecurity.HashRefreshToken(input.RefreshToken, u.refreshPepper)
+	if err != nil {
+		return domain.RefreshToken{}, domain.ErrInvalidRefreshToken
+	}
+	return u.refreshTokens.FindRefreshTokenByHash(ctx, hash)
+}
+
 func (u *TokenUsecase) Logout(ctx context.Context, input LogoutInput) error {
-	tokenHash, err := tokensecurity.HashRefreshToken(input.RefreshToken, u.refreshPepper)
+	refreshToken, err := u.logoutToken(ctx, input)
 	if err != nil {
 		return domain.ErrInvalidRefreshToken
 	}
-
-	refreshToken, err := u.refreshTokens.FindRefreshTokenByHash(ctx, tokenHash)
-	if err != nil {
-		return domain.ErrInvalidRefreshToken
-	}
-
 	now := u.clock.Now().UTC()
 	if !refreshToken.IsActive(now) {
 		return domain.ErrInvalidRefreshToken

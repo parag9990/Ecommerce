@@ -150,6 +150,11 @@ func (u *CreateOrderFromCartUsecase) Execute(ctx context.Context, command Create
 	if err != nil {
 		return nil, err
 	}
+	if order.CouponCode != "" {
+		if err := priceCoupon(ctx, &order); err != nil {
+			return nil, err
+		}
+	}
 	eventID, err := u.ids.NewID("evt")
 	if err != nil {
 		return nil, fmt.Errorf("generate order event id: %w", err)
@@ -194,6 +199,9 @@ func (u *CreateOrderFromCartUsecase) Execute(ctx context.Context, command Create
 			return nil, err
 		}
 		if releaseErr := u.releaseReservation(ctx, command, reservation.ReservationID, inventoryReleaseReasonOrderPersistenceFailed); releaseErr == nil {
+			if errors.Is(err, domain.ErrCouponUnavailable) {
+				return nil, err
+			}
 			return nil, fmt.Errorf("%w: %w", domain.ErrOrderCreateFailed, domain.ErrCheckoutFailed)
 		}
 		return nil, domain.ErrOrderCreateFailed

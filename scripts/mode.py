@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import secrets
 from pathlib import Path
 import subprocess
 import webbrowser
@@ -16,6 +17,10 @@ SHOPPING = [
 MODES = {
     "seller": [*CATALOG, "order-service"],
     "user": SHOPPING,
+    "qa": [
+        *SHOPPING, "mock-payment", "seller-dashboard", "session-analytics-dashboard",
+        "superadmin-service", "superadmin-panel",
+    ],
     "analytics": ["session-analytics-dashboard", "session-service"],
     "admin": ["superadmin-panel", "superadmin-service", "search-service"],
     "catalog": CATALOG,
@@ -51,6 +56,9 @@ def main():
     parser.add_argument("--open", action="store_true", help="open the selected role after startup")
     args = parser.parse_args()
     os.environ.setdefault("COMPOSE_PARALLEL_LIMIT", "1")
+    if args.mode == "qa":
+        os.environ["QA_WEBHOOK_KEY"] = secrets.token_hex(32)
+        COMPOSE.extend(["-f", "compose.qa.yml"])
     roots = MODES.get(args.mode, [])
     services = json.loads(compose("--profile", "*", "config", "--format", "json", capture=True))["services"]
     selected = dependencies(services, roots)
@@ -60,6 +68,13 @@ def main():
     os.environ["MODE_READY_SERVICES"] = ",".join(sorted(
         name.removesuffix("-service") for name in selected if name.endswith("-service")
     ))
+    # The optional sidecar shares the payment container's network namespace.
+    # Stop it before switching back to a stack without the QA overlay.
+    if args.mode != "qa":
+        os.environ["QA_WEBHOOK_KEY"] = secrets.token_hex(32)
+        qa_files = ("-f", "compose.qa.yml")
+        if compose(*qa_files, "ps", "--status", "running", "-q", "mock-payment", capture=True).strip():
+            compose(*qa_files, "stop", "mock-payment")
     output = compose("--profile", "*", "ps", "--status", "running", "--services", capture=True)
     # Compose may print a blank line or list orphan containers from an older checkout.
     running = {name for line in output.splitlines() if (name := line.strip()) in services and name}

@@ -3,15 +3,16 @@ package main
 import (
 	"context"
 	"errors"
-	sessiongrpc "github.com/example/ecommerce-platform/backend/services/session-service/internal/transport/grpc"
-	sessionv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/session/v1"
-	"google.golang.org/grpc"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+
+	sessiongrpc "github.com/example/ecommerce-platform/backend/services/session-service/internal/transport/grpc"
+	sessionv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/session/v1"
+	"google.golang.org/grpc"
 
 	"github.com/example/ecommerce-platform/backend/services/session-service/internal/app"
 	"github.com/example/ecommerce-platform/backend/services/session-service/internal/config"

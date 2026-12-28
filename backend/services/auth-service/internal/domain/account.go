@@ -29,6 +29,7 @@ type AuthAccount struct {
 }
 
 type AccountCredential struct {
+	Email         string
 	AccountID     string
 	AccountStatus AccountStatus
 	EmailVerified bool

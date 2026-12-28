@@ -26,8 +26,9 @@ type InventoryReservationResponseDTO struct {
 }
 
 type InventoryReservationActionRequestDTO struct {
-	ReservationID string `json:"reservation_id"`
-	Reason        string `json:"reason,omitempty"`
+	CancelledOrderID string `json:"cancelled_order_id,omitempty"`
+	ReservationID    string `json:"reservation_id"`
+	Reason           string `json:"reason,omitempty"`
 }
 
 type SuccessResponseDTO struct {
@@ -53,8 +54,9 @@ func (d InventoryReservationRequestDTO) ToUseCase() usecase.ReserveInventoryRequ
 
 func (d InventoryReservationActionRequestDTO) ToUseCase() usecase.InventoryReservationActionRequest {
 	return usecase.InventoryReservationActionRequest{
-		ReservationID: strings.TrimSpace(d.ReservationID),
-		Reason:        strings.TrimSpace(d.Reason),
+		CancelledOrderID: strings.TrimSpace(d.CancelledOrderID),
+		ReservationID:    strings.TrimSpace(d.ReservationID),
+		Reason:           strings.TrimSpace(d.Reason),
 	}
 }
 

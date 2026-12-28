@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -107,6 +106,7 @@ func TestReleaseAndCommitInventoryAreIdempotent(t *testing.T) {
 	if variant.StockQuantity != 3 || variant.ReservedQuantity != 0 {
 		t.Fatalf("variant after commit = %+v, want stock 3 reserved 0", variant)
 	}
+	assertServiceError(t, service.ReleaseInventory(context.Background(), InventoryReservationActionRequest{ReservationID: committed.ReservationID, CancelledOrderID: "different_order"}), ErrorCodeReservationNotActive)
 	assertServiceError(t, service.ReleaseInventory(context.Background(), InventoryReservationActionRequest{ReservationID: committed.ReservationID}), ErrorCodeReservationAlreadyCommitted)
 }
 
@@ -511,12 +511,4 @@ func cloneReservation(reservation domain.InventoryReservation) *domain.Inventory
 	clone := reservation
 	clone.Items = append([]domain.InventoryReservationItem(nil), reservation.Items...)
 	return &clone
-}
-
-func assertNotServiceError(t *testing.T, err error, code string) {
-	t.Helper()
-	var serviceErr *ServiceError
-	if errors.As(err, &serviceErr) && serviceErr.Code == code {
-		t.Fatalf("did not expect service error %s", code)
-	}
 }

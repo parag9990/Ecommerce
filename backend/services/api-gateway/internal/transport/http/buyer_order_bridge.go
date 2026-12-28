@@ -10,10 +10,13 @@ import (
 	"strings"
 	"time"
 
+	"google.golang.org/grpc/metadata"
+
 	gatewayauth "ecommerce/api-gateway/internal/auth"
 	"ecommerce/api-gateway/internal/clients"
 	"ecommerce/api-gateway/internal/domain"
 	"ecommerce/api-gateway/internal/validation"
+
 	orderv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/order/v1"
 	userv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/user/v1"
 	"google.golang.org/grpc"
@@ -179,6 +182,7 @@ func (h *BuyerOrderHandler) CreateCheckout(w http.ResponseWriter, r *http.Reques
 	ctx, cancel := h.grpcContext(r)
 	defer cancel()
 	ctx = clients.WithOrderCallerToken(ctx, h.callerToken)
+	ctx = metadata.AppendToOutgoingContext(ctx, "checkout-coupon-bin", strings.ToUpper(strings.TrimSpace(body.CouponCode)))
 	response, err := h.orderClient.CreateOrder(ctx, &orderv1.CreateOrderRequest{
 		CartId: body.CartID,
 		ShippingAddress: &orderv1.AddressSnapshot{
@@ -352,7 +356,7 @@ func decodeBuyerOrderJSON(w http.ResponseWriter, r *http.Request, dst any) bool 
 		}
 		return true
 	}
-	defer r.Body.Close()
+	// net/http closes the incoming request body after the handler returns.
 	decoder := json.NewDecoder(io.LimitReader(r.Body, 64*1024))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {

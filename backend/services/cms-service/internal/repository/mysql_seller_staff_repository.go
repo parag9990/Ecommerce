@@ -6,6 +6,8 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/domain"
 )
 
@@ -48,4 +50,29 @@ LIMIT 1`
 	staff.Role = domain.Role(strings.TrimSpace(role))
 	staff.Status = domain.StaffStatus(status).Normalized()
 	return staff, nil
+}
+
+func (r *MySQLSellerStaffRepository) ListTeam(ctx context.Context, seller, status string, limit, offset int) ([]domain.TeamMember, int, error) {
+	const scope = " FROM seller_staff WHERE seller_id=? AND status <> 'revoked' AND (?='' OR status=?)"
+	var total int
+	if err := r.db.QueryRowContext(ctx, "SELECT COUNT(*)"+scope, seller, status, status).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := r.db.QueryContext(ctx, `SELECT staff_id,seller_id,COALESCE(user_id,''),COALESCE(email,''),COALESCE(full_name,''),role,status,created_at,updated_at`+scope+" ORDER BY id LIMIT ? OFFSET ?", seller, status, status, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer cleanup.Close(rows)
+	members := make([]domain.TeamMember, 0, limit)
+	for rows.Next() {
+		var m domain.TeamMember
+		if err := rows.Scan(&m.StaffID, &m.SellerID, &m.UserID, &m.Email, &m.FullName, &m.Role, &m.Status, &m.CreatedAt, &m.UpdatedAt); err != nil {
+			return nil, 0, err
+		}
+		if m.FullName == "" && m.Email == "" {
+			m.FullName = m.UserID
+		}
+		members = append(members, m)
+	}
+	return members, total, rows.Err()
 }

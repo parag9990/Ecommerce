@@ -28,9 +28,7 @@ func SuggestedOrderStatus(status PaymentStatus) (OrderPaymentStatus, bool) {
 
 func OrderStateMappings() []OrderStateMapping {
 	mappings := make([]OrderStateMapping, 0, len(orderStateMappings))
-	for _, mapping := range orderStateMappings {
-		mappings = append(mappings, mapping)
-	}
+	mappings = append(mappings, orderStateMappings...)
 	return mappings
 }
 

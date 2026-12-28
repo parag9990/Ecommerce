@@ -306,3 +306,12 @@ func coalesceWebhookValue(value string, fallback string) string {
 	}
 	return fallback
 }
+
+// IsOrderResult identifies the terminal events consumed by Order Service.
+func (e PaymentDomainEvent) IsOrderResult() bool {
+	switch e.EventType {
+	case "PaymentCaptured", "DuplicateCaptureDetected", "PaymentFailed":
+		return true
+	}
+	return false
+}

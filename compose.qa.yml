@@ -1,0 +1,36 @@
+# Only loaded by scripts/mode.py qa. Never point these fixtures at a remote host.
+services:
+  payment-service:
+    environment:
+      PAYMENT_ALLOWED_PROVIDERS: stripe_like
+      PAYMENT_DEFAULT_PROVIDER: stripe_like
+      STRIPE_LIKE_BASE_URL: http://127.0.0.1:8181
+      STRIPE_LIKE_PUBLIC_KEY: local-fixture
+      STRIPE_LIKE_SECRET_KEY: local-fixture
+      STRIPE_LIKE_WEBHOOK_SECRET: "${QA_WEBHOOK_KEY:?use scripts/mode.py qa}"
+  mock-payment:
+    image: node:24-alpine
+    network_mode: service:payment-service
+    depends_on:
+      payment-service: {condition: service_healthy}
+    environment:
+      QA_MOCK_DB: /home/node/provider.sqlite
+      QA_WEBHOOK_KEY: "${QA_WEBHOOK_KEY:?use scripts/mode.py qa}"
+    user: node
+    read_only: true
+    volumes:
+      - ./scripts/mock-payment.cjs:/mock.cjs:ro
+      - qa-mock-ledger:/home/node
+    command: ["node", "/mock.cjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8181/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 8s
+      retries: 6
+  user-app:
+    build:
+      args:
+        VITE_PAYMENT_PROVIDERS: mock
+
+volumes:
+  qa-mock-ledger:

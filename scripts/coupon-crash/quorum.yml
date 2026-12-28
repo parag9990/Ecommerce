@@ -1,0 +1,28 @@
+x-member: &member
+  image: mysql:8.4
+  environment:
+    MYSQL_ROOT_PASSWORD: ${QA_KEY:?}
+    MYSQL_DATABASE: cms_db
+  healthcheck:
+    test: ["CMD-SHELL","mysqladmin ping -h127.0.0.1 --silent"]
+    interval: 4s
+    retries: 60
+  volumes: ["./group.cnf:/etc/mysql/conf.d/group.cnf:ro"]
+services:
+  cmsdb:
+    <<: *member
+    command: ["--server-id=101","--report-host=cmsdb","--loose-group-replication-local-address=cmsdb:33061"]
+  eastdb:
+    <<: *member
+    command: ["--server-id=102","--report-host=eastdb","--loose-group-replication-local-address=eastdb:33061"]
+    volumes: ["./group.cnf:/etc/mysql/conf.d/group.cnf:ro","east-data:/var/lib/mysql"]
+  westdb:
+    <<: *member
+    command: ["--server-id=103","--report-host=westdb","--loose-group-replication-local-address=westdb:33061"]
+    volumes: ["./group.cnf:/etc/mysql/conf.d/group.cnf:ro","west-data:/var/lib/mysql"]
+  cms:
+    environment:
+      CMS_MYSQL_DSN: "root:${QA_KEY:?}@tcp(${QA_WRITER:-cmsdb}:3306)/cms_db?parseTime=true"
+volumes:
+  east-data:
+  west-data:

@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cart-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/cart-service/internal/usecase"
 )
@@ -59,15 +61,15 @@ func (c *HTTPProductClient) GetProductForCart(ctx context.Context, productID str
 	endpoint := c.productURL(productID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
-		return nil, fmt.Errorf("%w: build product request: %v", domain.ErrProductUnavailable, err)
+		return nil, fmt.Errorf("%w: build product request: %w", domain.ErrProductUnavailable, err)
 	}
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := c.client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", domain.ErrProductUnavailable, err)
+		return nil, fmt.Errorf("%w: %w", domain.ErrProductUnavailable, err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 
 	switch {
 	case resp.StatusCode == http.StatusNotFound:
@@ -78,7 +80,7 @@ func (c *HTTPProductClient) GetProductForCart(ctx context.Context, productID str
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, productResponseLimitBytes))
 	if err != nil {
-		return nil, fmt.Errorf("%w: read product response: %v", domain.ErrProductUnavailable, err)
+		return nil, fmt.Errorf("%w: read product response: %w", domain.ErrProductUnavailable, err)
 	}
 	product, err := decodeProductForCart(body)
 	if err != nil {
@@ -142,12 +144,12 @@ type moneyResponse struct {
 func decodeProductForCart(body []byte) (*usecase.ProductForCart, error) {
 	var root productResponse
 	if err := json.Unmarshal(body, &root); err != nil {
-		return nil, fmt.Errorf("%w: decode product response: %v", domain.ErrProductUnavailable, err)
+		return nil, fmt.Errorf("%w: decode product response: %w", domain.ErrProductUnavailable, err)
 	}
 	if root.identity() == "" {
 		var envelope productEnvelope
 		if err := json.Unmarshal(body, &envelope); err != nil {
-			return nil, fmt.Errorf("%w: decode product envelope: %v", domain.ErrProductUnavailable, err)
+			return nil, fmt.Errorf("%w: decode product envelope: %w", domain.ErrProductUnavailable, err)
 		}
 		switch {
 		case envelope.Product != nil:

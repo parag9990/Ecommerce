@@ -19,10 +19,11 @@ func TestRouteCatalogLoadsMasterAPIContract(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list routes: %v", err)
 	}
-	if got, want := len(routes), 100; got != want {
+	if got, want := len(routes), 101; got != want {
 		t.Fatalf("expected %d routes from master-api.json, got %d", want, got)
 	}
 
+	assertRoute(t, catalog, "cms.seller_team", domain.MethodGet, "/api/v1/seller/team", "cms-service", "CMSService.ListSellerTeam", domain.AuthSeller)
 	assertRoute(t, catalog, "cms.seller_audit_logs", domain.MethodGet, "/api/v1/seller/audit-logs", "cms-service", "CMSService.ListAuditLogs", domain.AuthSeller)
 	assertRoute(t, catalog, "auth.login", domain.MethodPost, "/api/v1/auth/login", "auth-service", "AuthService.Login", domain.AuthPublic)
 	assertRoute(t, catalog, "product.detail", domain.MethodGet, "/api/v1/products/{product_id}", "product-service", "ProductService.GetProduct", domain.AuthPublic)
@@ -65,6 +66,14 @@ func TestRouteCatalogLoadsMasterAPIContract(t *testing.T) {
 		t.Fatal("expected SearchRequest to allow repeated filter query parameters")
 	}
 	validator := validation.NewSchemaValidator(schemas)
+	if err := validator.Validate("ManualOrderReviewRequest", map[string]any{"decision": "mark_reviewing", "reason": "QA customer dispute", "internal_note": "QA"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := validator.Validate("LoginRequest", map[string]any{"identifier": "qa@example.com", "password": "test-only", "otp": "123456", "challenge_id": "challenge_qa"}); err != nil {
+		t.Fatal(err)
+	}
+	assertSchemaProperties(t, validator, "AuditLogListRequest", []string{"page", "page_size", "cursor", "actor_id", "action", "resource_type", "resource_id", "request_id", "from", "to"})
+	assertSchemaProperties(t, validator, "SellerCampaignListRequest", []string{"page", "page_size", "status", "month"})
 	assertSchemaProperties(t, validator, "LiveMetricsRequest", []string{"from", "to", "device_type", "channel", "source", "user_type"})
 	assertSchemaProperties(t, validator, "SessionListRequest", []string{"page", "page_size", "status", "device_type", "channel", "country", "entry_page", "q"})
 	assertSchemaProperties(t, validator, "FunnelReportRequest", []string{"from", "to", "steps", "device_type", "channel", "source", "user_type", "country", "campaign"})

@@ -80,6 +80,10 @@ func TestValidateCouponReturnsPerUserLimitReason(t *testing.T) {
 	if result.Valid || result.Reason != domain.CouponInvalidReasonPerUserLimitReached {
 		t.Fatalf("expected per user limit reason, got %+v", result)
 	}
+	retry, err := uc.ValidateCoupon(context.Background(), ValidateCouponInput{CouponCode: "SAVE10", UserID: "user_1", OrderID: "order_1", Currency: "INR", SubtotalAmount: 100000})
+	if err != nil || !retry.Valid || retry.Discount.Amount != 1000 {
+		t.Fatalf("resume original redemption: %+v %v", retry, err)
+	}
 }
 
 func TestRecordRedemptionIsIdempotentForSameOrder(t *testing.T) {
@@ -291,3 +295,4 @@ func (r *memoryCouponRepository) GetRedemption(_ context.Context, couponID strin
 	}
 	return redemption, nil
 }
+func (r *memoryCouponRepository) RestoreCoupon(context.Context, string, string) error { return nil }

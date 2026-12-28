@@ -31,6 +31,14 @@ beforeEach(() => {
 });
 
 describe("FunnelAnalysisPage", () => {
+  it("starts within the 24-hour raw event fallback window", async () => {
+    renderPage();
+    await waitFor(() => expect(requestUrls.length).toBeGreaterThan(0));
+    const params = requestUrls[0].searchParams;
+    const duration = Date.parse(params.get("to") ?? "") - Date.parse(params.get("from") ?? "");
+    expect(duration).toBe(24 * 60 * 60 * 1000);
+  });
+
   it("renders the funnel chart, step cards, summary, and drop-off table", async () => {
     renderPage();
 

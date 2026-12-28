@@ -204,9 +204,8 @@ export async function submitOrderReview(
   return apiFetch<SuccessResponse>(`${ORDERS_PATH}/${encodeURIComponent(orderId)}/review`, {
     method: "POST",
     body: JSON.stringify({
-      decision: input.decision,
-      reason: input.reason,
-      internal_note: input.internal_note
+      decision: input.decision, internal_note: input.internal_note, category: input.category,
+      reason: input.reason
     })
   });
 }

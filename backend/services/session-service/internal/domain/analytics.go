@@ -3,7 +3,6 @@ package domain
 import (
 	"fmt"
 	"math"
-	"sort"
 	"strings"
 	"time"
 )
@@ -234,22 +233,6 @@ func FunnelCacheStepKey(steps []EventType) string {
 		values = append(values, string(step))
 	}
 	return strings.Join(values, ",")
-}
-
-func sortedSegmentKey(segment map[string]string) string {
-	if len(segment) == 0 {
-		return ""
-	}
-	keys := make([]string, 0, len(segment))
-	for key := range segment {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	parts := make([]string, 0, len(keys))
-	for _, key := range keys {
-		parts = append(parts, key+"="+segment[key])
-	}
-	return strings.Join(parts, "|")
 }
 
 func normalizeFunnelStepTypes(steps []EventType) []EventType {

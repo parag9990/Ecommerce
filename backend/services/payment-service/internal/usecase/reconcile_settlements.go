@@ -150,7 +150,7 @@ func (u *ReconcileSettlementsUsecase) Execute(ctx context.Context, providerName 
 		return ReconciliationSummary{}, fmt.Errorf("fetch settlement report: %w", err)
 	}
 	if err := report.Validate(providerName, reportDate); err != nil {
-		return ReconciliationSummary{}, fmt.Errorf("%w: %v", domain.ErrInvalidReconciliation, err)
+		return ReconciliationSummary{}, fmt.Errorf("%w: %w", domain.ErrInvalidReconciliation, err)
 	}
 
 	summary := ReconciliationSummary{

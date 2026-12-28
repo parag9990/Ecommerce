@@ -1,0 +1,17 @@
+[mysqld]
+plugin-load-add=group_replication.so
+loose-group-replication-group-name=ddbc4810-f40c-4ed2-9467-781dbb5241ef
+loose-group-replication-group-seeds=cmsdb:33061,eastdb:33061,westdb:33061
+loose-group-replication-start-on-boot=OFF
+loose-group-replication-consistency=BEFORE_ON_PRIMARY_FAILOVER
+loose-group-replication-unreachable-majority-timeout=12
+loose-group-replication-autorejoin-tries=0
+loose-group-replication-member-expel-timeout=5
+loose-group-replication-message-cache-size=134217728
+innodb-buffer-pool-size=32M
+innodb-redo-log-capacity=32M
+max-connections=30
+table-open-cache=128
+performance-schema-max-table-instances=500
+performance-schema-max-sql-text-length=256
+performance-schema-digests-size=100

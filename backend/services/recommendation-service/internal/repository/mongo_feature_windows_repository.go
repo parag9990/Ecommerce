@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/recommendation-service/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -22,7 +24,7 @@ func (r *MongoFeatureRepository) RebuildProductWindows(ctx context.Context, job 
 	stats := domain.FeatureJobStats{}
 	session, err := r.db.Client().StartSession()
 	if err != nil {
-		return stats, fmt.Errorf("%w: start window rebuild transaction: %v", domain.ErrRecommendationStorage, err)
+		return stats, fmt.Errorf("%w: start window rebuild transaction: %w", domain.ErrRecommendationStorage, err)
 	}
 	defer session.EndSession(ctx)
 
@@ -50,7 +52,7 @@ func (r *MongoFeatureRepository) RebuildProductWindows(ctx context.Context, job 
 	}, options.Transaction())
 	if err != nil {
 		r.recordFailedFeatureRun(ctx, job, err)
-		return domain.FeatureJobStats{}, fmt.Errorf("%w: rebuild feature windows: %v", domain.ErrRecommendationStorage, err)
+		return domain.FeatureJobStats{}, fmt.Errorf("%w: rebuild feature windows: %w", domain.ErrRecommendationStorage, err)
 	}
 	return stats, nil
 }
@@ -98,7 +100,7 @@ func (r *MongoFeatureRepository) rebuildProductCounterWindows(ctx context.Contex
 	if err != nil {
 		return err
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 	type productWindows struct {
 		ProductID       string `bson:"_id"`
 		Views24h        int64  `bson:"views_24h"`
@@ -168,7 +170,7 @@ func (r *MongoFeatureRepository) rebuildCooccurrenceWindow(ctx context.Context, 
 	if err != nil {
 		return 0, err
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 	type orderProducts struct {
 		ProductIDs []string `bson:"product_ids"`
 	}

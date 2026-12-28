@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"product-service/internal/domain"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -51,6 +53,9 @@ func (r *MongoProductRepository) FinalizeInventoryReservationAtomic(
 	reason string,
 	at time.Time,
 ) ([]InventoryStockMutation, error) {
+	if reservation.Status == domain.ReservationStatusCommitted && terminalStatus == domain.ReservationStatusReleased && reason == "order_cancelled" {
+		return r.restockCancelled(ctx, reservation, at)
+	}
 	mutations := make([]InventoryStockMutation, 0, len(reservation.Items))
 	err := r.withTransaction(ctx, func(tx context.Context) error {
 		for _, item := range reservation.Items {
@@ -321,7 +326,7 @@ func (r *MongoProductRepository) ListExpiredReservations(
 	if err != nil {
 		return nil, fmt.Errorf("list expired inventory reservations: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var docs []inventoryReservationDocument
 	if err := cursor.All(ctx, &docs); err != nil {
@@ -659,4 +664,40 @@ func inventorySnapshotDocumentFromDomain(snapshot domain.InventorySnapshot) inve
 		Reference:         reference,
 		CreatedAt:         snapshot.CreatedAt,
 	}
+}
+
+// The reservation comparison and all SKU increments commit together. A
+// duplicate cancellation cannot add stock twice, even on transaction retry.
+func (r *MongoProductRepository) restockCancelled(ctx context.Context, res domain.InventoryReservation, at time.Time) ([]InventoryStockMutation, error) {
+	var mutations []InventoryStockMutation
+	err := r.withTransaction(ctx, func(tx context.Context) error {
+		mutations = mutations[:0]
+		result, err := r.reservations.UpdateOne(tx, bson.M{"_id": res.ID, "order_id": res.OrderID, "status": "committed"}, bson.M{"$set": bson.M{"status": "released", "reason": "order_cancelled", "released_at": at, "updated_at": at}})
+		if err != nil {
+			return err
+		}
+		if result.MatchedCount != 1 {
+			return ErrWriteConflict
+		}
+		for _, item := range res.Items {
+			previous, err := r.previousInventoryState(tx, item.ProductID, item.VariantID)
+			if err != nil {
+				return err
+			}
+			result, err := r.products.UpdateOne(tx, bson.M{"_id": item.ProductID, "variants.variant_id": item.VariantID}, inventoryUpdate(bson.D{e("variants.$.stock_quantity", item.Quantity)}, at))
+			if err != nil {
+				return err
+			}
+			if result.MatchedCount != 1 {
+				return ErrWriteConflict
+			}
+			current, err := r.currentInventoryMutation(tx, item.ProductID, item.VariantID)
+			if err != nil {
+				return err
+			}
+			mutations = append(mutations, mutationWithPreviousAvailability(current, previous))
+		}
+		return nil
+	})
+	return mutations, err
 }

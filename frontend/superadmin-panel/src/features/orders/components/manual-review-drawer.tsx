@@ -27,20 +27,8 @@ const REVIEW_ACTIONS: readonly ReviewAction[] = [
     description: "Use this when fulfillment, dispute, or fraud signals need admin investigation.",
     tone: "neutral"
   },
-  {
-    decision: "resolve",
-    label: "Resolve review",
-    title: "Resolve manual review",
-    description: "Record why this order no longer requires admin review.",
-    tone: "neutral"
-  },
-  {
-    decision: "escalate",
-    label: "Escalate",
-    title: "Escalate order review",
-    description: "Escalate this order to a higher support or risk workflow with an auditable reason.",
-    tone: "danger"
-  }
+  {decision:"resolve",label:"Resolve review",title:"Resolve manual review",description:"Record why this review can be closed.",tone:"neutral"},
+  {decision:"escalate",label:"Escalate",title:"Escalate order review",description:"Flag this order for further investigation.",tone:"danger"}
 ] as const;
 
 function actionButtonClassName(action: ReviewAction): string {
@@ -66,7 +54,8 @@ export function ManualReviewDrawer({
 }) {
   const [activeAction, setActiveAction] = useState<ReviewAction | null>(null);
   const [reason, setReason] = useState("");
-  const [internalNote, setInternalNote] = useState("");
+  const [internalNote,setInternalNote] = useState("");
+  const [category, setCategory] = useState("customer_dispute");
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const mutation = useSubmitOrderReview(orderId);
   const canReview = canReviewOrders(roles);
@@ -76,6 +65,7 @@ export function ManualReviewDrawer({
   const openAction = (action: ReviewAction) => {
     setReason("");
     setInternalNote("");
+    setCategory("customer_dispute");
     setSuccessMessage(null);
     mutation.reset();
     setActiveAction(action);
@@ -96,8 +86,7 @@ export function ManualReviewDrawer({
 
     await mutation.mutateAsync({
       decision: activeAction.decision,
-      reason: trimmedReason,
-      internal_note: internalNote.trim() || undefined
+      reason: trimmedReason, internal_note: internalNote.trim() || undefined, category: activeAction.decision==="mark_reviewing" ? category : undefined
     });
 
     setSuccessMessage(`${activeAction.label} submitted.`);
@@ -189,16 +178,19 @@ export function ManualReviewDrawer({
               placeholder="Add the operational reason for the audit trail"
             />
           </label>
-          <label className="mt-3 block">
-            <span className="text-sm font-medium text-slate-700">Internal admin note</span>
-            <textarea
-              value={internalNote}
-              onChange={(event) => setInternalNote(event.target.value)}
-              rows={3}
-              className="mt-1 w-full resize-none rounded-lg border border-slate-300 p-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
-              placeholder="Optional investigation note"
-            />
+          <label className="mt-3 block">Internal admin note
+            <textarea className="mt-1 block w-full rounded border p-2" value={internalNote} onChange={event=>setInternalNote(event.target.value)} rows={3}/>
           </label>
+          {activeAction.decision==="mark_reviewing" && <label className="mt-3 block">
+            Review category
+            <select className="mt-1 block w-full rounded border p-2" value={category} onChange={event => setCategory(event.target.value)}>
+              <option value="customer_dispute">Customer dispute</option>
+              <option value="refund_followup">Refund follow-up</option>
+              <option value="payment_mismatch">Payment mismatch</option>
+              <option value="fulfillment_delay">Fulfillment delay</option>
+              <option value="fraud_risk">Fraud risk</option>
+            </select>
+          </label>}
           <div className="mt-2 text-xs text-slate-500">
             Reason must be at least {MIN_REASON_LENGTH} characters. Internal note is optional.
           </div>

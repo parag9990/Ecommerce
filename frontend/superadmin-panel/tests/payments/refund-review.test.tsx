@@ -1,3 +1,4 @@
+import { RefundRequest, refundableAmount, refundMinorUnits } from "../../src/features/payments/components/refund-request";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -121,5 +122,45 @@ describe("RefundReviewDrawer", () => {
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText(/approve refund submitted/i)).toBeTruthy();
+  });
+});
+
+describe("Partial refund request", () => {
+  const payment = {
+    payment_id: "pay_123", order_id: "order_123", provider: "stripe_like",
+    status: "partially_refunded" as const, amount: { amount: 299, currency: "INR" }
+  };
+  const prior = { ...mockRefund, status: "succeeded" as const, amount: {amount: 100,currency:"INR"} };
+
+  it("reserves pending amounts and ignores rejected requests", () => {
+    expect(refundableAmount(payment,[prior,{...prior,status:"requested"},{...prior,status:"rejected"}])).toBe(99);
+    expect(refundableAmount({...payment,status:"refunded"},[])).toBe(0);
+    expect(refundMinorUnits("1.99")).toBe(199);
+    for(const val of ["1.999","-1","1e2","0","NaN"]) expect(refundMinorUnits(val)).toBe(0);
+  });
+  it("does not offer refund requests to read-only admins", () => {
+    setAdminSession(["readonly_admin"]);
+    renderWithQueryClient(<RefundRequest payment={payment} refunds={[prior]}/>);
+    expect(screen.queryByText("Request refund")).toBeNull();
+  });
+  it("prevents over-refund and submits the remaining amount in minor units", async () => {
+    setAdminSession(["finance_admin"]);
+    const fetchMock=prepareMutationTest();
+    const user=userEvent.setup();
+    renderWithQueryClient(<RefundRequest payment={payment} refunds={[prior]}/>);
+    const amount=screen.getByLabelText(/Refund amount/);
+    await user.type(screen.getByLabelText(/Reason for refund/),"Local test adjustment");
+    await user.type(amount,"2");
+    const submit=screen.getByRole("button",{name:"Submit refund request"}) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    await user.clear(amount);
+    await user.type(amount,"1.99");
+    await user.click(submit);
+    await waitFor(()=>expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [url,options]=fetchMock.mock.calls[0]!;
+    expect(String(url)).toContain("/api/v1/payments/pay_123/refund");
+    expect(JSON.parse(String(options?.body))).toMatchObject({
+      payment_id:"pay_123",amount:{amount:199,currency:"INR"},idempotency_key:expect.any(String)
+    });
   });
 });

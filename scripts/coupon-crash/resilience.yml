@@ -1,0 +1,43 @@
+services:
+  orderdb:
+    volumes: !override ["${QA_ORDER_VOLUME:-orders-data}:/var/lib/mysql"]
+  cms:
+    environment:
+      CMS_MYSQL_DSN: "root:${QA_KEY:?}@tcp(${QA_CMS_DB:-cmsdb}:3306)/cms_db?parseTime=true"
+  standbydb:
+    image: mysql:8.4
+    command: ["--server-id=202","--skip-replica-start","--performance-schema=OFF","--innodb-buffer-pool-size=32M","--max-connections=25","--innodb-redo-log-capacity=32M"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${QA_KEY:?}
+      MYSQL_DATABASE: cms_db
+    volumes: [standby-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL","mysqladmin ping -h127.0.0.1 --silent"]
+      interval: 3s
+      retries: 60
+  # Only the cold clone is writable by the fault injector.
+  copy:
+    image: mysql:8.4
+    network_mode: none
+    entrypoint: ["sh","-ec"]
+    volumes: ["orders-data:/source:ro","damaged-data:/clone","restored-data:/restored"]
+  damageddb:
+    image: mysql:8.4
+    network_mode: none
+    command: ["--skip-networking","--performance-schema=OFF","--innodb-buffer-pool-size=32M","--max-connections=10","--innodb-redo-log-capacity=32M"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${QA_KEY:?}
+      MYSQL_DATABASE: order_db
+    volumes: [damaged-data:/var/lib/mysql]
+  restoredb:
+    image: mysql:8.4
+    network_mode: none
+    command: ["--skip-networking","--performance-schema=OFF","--innodb-buffer-pool-size=32M","--innodb-redo-log-capacity=32M"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${QA_KEY:?}
+      MYSQL_DATABASE: order_db
+    volumes: [restored-data:/var/lib/mysql]
+volumes:
+  standby-data:
+  damaged-data:
+  restored-data:

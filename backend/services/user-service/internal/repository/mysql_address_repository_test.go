@@ -5,6 +5,9 @@ import (
 	"database/sql"
 	"errors"
 	"testing"
+	"time"
+
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/domain"
@@ -15,7 +18,7 @@ func TestMySQLAddressRepositorySetDefaultAddress(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLAddressRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -50,7 +53,7 @@ func TestMySQLAddressRepositoryLockUserForAddressMutation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLAddressRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -74,7 +77,7 @@ func TestMySQLAddressRepositorySetDefaultAddressNotFoundRollsBack(t *testing.T) 
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLAddressRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -103,7 +106,7 @@ func TestMySQLAddressRepositoryDeleteAddressNotFound(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqlmock.New returned error: %v", err)
 	}
-	defer db.Close()
+	defer cleanup.Close(db)
 
 	repo, err := NewMySQLAddressRepository(db, WithLogger(testLogger()))
 	if err != nil {
@@ -122,5 +125,28 @@ func TestMySQLAddressRepositoryDeleteAddressNotFound(t *testing.T) {
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet sql expectations: %v", err)
+	}
+}
+
+func TestAddressInsertDoesNotRoundIntoFuture(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup.Close(db)
+	repo, err := NewMySQLAddressRepository(db, WithLogger(testLogger()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := fixedRepositoryTime()
+	created := base.Add(800 * time.Millisecond)
+	a := domain.Address{}
+	a.CreatedAt, a.UpdatedAt = created, created
+	mock.ExpectExec("INSERT INTO user_addresses").WithArgs("", "", "", nil, "", nil, "", "", "", "", false, "", "", "", base, base).WillReturnResult(sqlmock.NewResult(1, 1))
+	if err := repo.insertAddress(context.Background(), db, a); err != nil {
+		t.Fatal(err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
 	}
 }

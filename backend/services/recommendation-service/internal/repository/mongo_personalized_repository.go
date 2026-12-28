@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/recommendation-service/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -26,7 +28,7 @@ func (r *MongoFeatureRepository) GetUserFeatureProfile(ctx context.Context, prof
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return domain.UserFeatureProfile{}, fmt.Errorf("%w: profile_key=%s", domain.ErrFeatureProfileNotFound, profileKey)
 		}
-		return domain.UserFeatureProfile{}, fmt.Errorf("%w: get user feature profile: %v", domain.ErrRecommendationStorage, err)
+		return domain.UserFeatureProfile{}, fmt.Errorf("%w: get user feature profile: %w", domain.ErrRecommendationStorage, err)
 	}
 	return profile, nil
 }
@@ -48,13 +50,13 @@ func (r *MongoFeatureRepository) ListUserProductCounters(ctx context.Context, pr
 		SetLimit(int64(limit))
 	cursor, err := r.userProductCounters.Find(ctx, bson.D{{Key: "profile_key", Value: profileKey}}, opts)
 	if err != nil {
-		return nil, fmt.Errorf("%w: list user product counters: %v", domain.ErrRecommendationStorage, err)
+		return nil, fmt.Errorf("%w: list user product counters: %w", domain.ErrRecommendationStorage, err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var counters []domain.UserProductCounter
 	if err := cursor.All(ctx, &counters); err != nil {
-		return nil, fmt.Errorf("%w: decode user product counters: %v", domain.ErrRecommendationStorage, err)
+		return nil, fmt.Errorf("%w: decode user product counters: %w", domain.ErrRecommendationStorage, err)
 	}
 	return counters, nil
 }
@@ -101,13 +103,13 @@ func (r *MongoFeatureRepository) ListPersonalizedCandidates(ctx context.Context,
 
 	cursor, err := r.productFeatures.Find(ctx, filter, opts)
 	if err != nil {
-		return nil, fmt.Errorf("%w: list personalized candidates: %v", domain.ErrRecommendationStorage, err)
+		return nil, fmt.Errorf("%w: list personalized candidates: %w", domain.ErrRecommendationStorage, err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var features []domain.ProductFeature
 	if err := cursor.All(ctx, &features); err != nil {
-		return nil, fmt.Errorf("%w: decode personalized candidates: %v", domain.ErrRecommendationStorage, err)
+		return nil, fmt.Errorf("%w: decode personalized candidates: %w", domain.ErrRecommendationStorage, err)
 	}
 	return features, nil
 }

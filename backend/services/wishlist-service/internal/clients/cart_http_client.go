@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/backend/services/wishlist-service/internal/domain"
 	"ecommerce/backend/services/wishlist-service/internal/usecase"
 )
@@ -99,7 +101,7 @@ func (c *HTTPCartClient) AddItem(ctx context.Context, input usecase.CartAddItemI
 		Quantity:  input.Quantity,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("%w: encode cart request: %v", usecase.ErrCartServiceUnavailable, err)
+		return nil, fmt.Errorf("%w: encode cart request: %w", usecase.ErrCartServiceUnavailable, err)
 	}
 
 	ctx = contextOrBackground(ctx)
@@ -108,7 +110,7 @@ func (c *HTTPCartClient) AddItem(ctx context.Context, input usecase.CartAddItemI
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/api/v1/cart/items", bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("%w: build cart request: %v", usecase.ErrCartServiceUnavailable, err)
+		return nil, fmt.Errorf("%w: build cart request: %w", usecase.ErrCartServiceUnavailable, err)
 	}
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("Content-Type", "application/json")
@@ -123,9 +125,9 @@ func (c *HTTPCartClient) AddItem(ctx context.Context, input usecase.CartAddItemI
 
 	response, err := c.httpClient.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", usecase.ErrCartServiceUnavailable, err)
+		return nil, fmt.Errorf("%w: %w", usecase.ErrCartServiceUnavailable, err)
 	}
-	defer response.Body.Close()
+	defer func() { cleanup.Report(response.Body.Close()) }()
 
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
 		return nil, mapCartHTTPStatus(response.StatusCode)
@@ -133,7 +135,7 @@ func (c *HTTPCartClient) AddItem(ctx context.Context, input usecase.CartAddItemI
 
 	cart, err := decodeCartResponse(response.Body)
 	if err != nil {
-		return nil, fmt.Errorf("%w: decode cart response: %v", usecase.ErrCartServiceUnavailable, err)
+		return nil, fmt.Errorf("%w: decode cart response: %w", usecase.ErrCartServiceUnavailable, err)
 	}
 	return cart, nil
 }

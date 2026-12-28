@@ -70,7 +70,7 @@ func (d ServiceDescriptor) Validate() error {
 }
 
 func ServiceDescriptorsFromConfig(cfg config.Config) []ServiceDescriptor {
-	return []ServiceDescriptor{
+	services := []ServiceDescriptor{
 		newServiceDescriptor(DownstreamAuth, cfg.AuthGRPCAddr, "ecommerce.auth.v1.AuthService"),
 		newServiceDescriptor(DownstreamUser, cfg.UserGRPCAddr, "ecommerce.user.v1.UserService"),
 		newServiceDescriptor(DownstreamProduct, cfg.ProductGRPCAddr, "ecommerce.product.v1.ProductService"),
@@ -85,6 +85,18 @@ func ServiceDescriptorsFromConfig(cfg config.Config) []ServiceDescriptor {
 		newServiceDescriptor(DownstreamNotification, cfg.NotificationGRPCAddr, "ecommerce.notification.v1.NotificationService"),
 		newServiceDescriptor(DownstreamSuperadmin, cfg.SuperadminGRPCAddr, "ecommerce.superadmin.v1.SuperadminService"),
 	}
+	// Keep the dialer's interceptor from cutting local HTTP budgets short.
+	if cfg.Environment == "local" {
+		for i := range services {
+			switch services[i].Name {
+			case DownstreamUser, DownstreamSearch:
+				services[i].DefaultTimeout = 8 * time.Second
+			case DownstreamOrder:
+				services[i].DefaultTimeout = 20 * time.Second
+			}
+		}
+	}
+	return services
 }
 
 func newServiceDescriptor(name Downstream, target string, healthService string) ServiceDescriptor {

@@ -138,7 +138,8 @@ func BuildOrderPaidEvent(eventID string, traceID string, occurredAt time.Time, o
 		Currency:    strings.TrimSpace(order.Currency),
 		TotalAmount: order.TotalAmount,
 	}
-	if payload.PaymentID == "" || payload.TotalAmount <= 0 {
+	covered := payload.TotalAmount == 0 && payload.PaymentID == "" && order.CouponCode != "" && order.DiscountAmount > 0 && order.DiscountAmount == order.SubtotalAmount
+	if !covered && (payload.PaymentID == "" || payload.TotalAmount <= 0) {
 		return domain.OutboxEvent{}, ErrInvalidEvent
 	}
 	return buildOutboxEvent(

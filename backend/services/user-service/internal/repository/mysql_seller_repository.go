@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/parag/ecommerce/backend/services/user-service/internal/domain"
 	"github.com/parag/ecommerce/backend/services/user-service/internal/usecase"
 )
@@ -330,7 +332,7 @@ func (r *MySQLSellerRepository) ListKYCDocuments(ctx context.Context, sellerID s
 		logRepositoryError(ctx, r.logger, "list_kyc_documents", err)
 		return nil, fmt.Errorf("query kyc documents: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	documents := make([]domain.KYCDocument, 0)
 	for rows.Next() {

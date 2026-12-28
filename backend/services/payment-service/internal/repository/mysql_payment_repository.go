@@ -3,11 +3,14 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
 	"time"
+
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
 
 	"github.com/go-sql-driver/mysql"
 
@@ -44,7 +47,7 @@ func (r *MySQLPaymentRepository) VerifyPaymentSchema(ctx context.Context, defini
 		return domain.PaymentSchemaVerification{}, err
 	}
 	if err := r.db.PingContext(ctx); err != nil {
-		return domain.PaymentSchemaVerification{}, fmt.Errorf("%w: %v", domain.ErrPaymentSchemaUnavailable, err)
+		return domain.PaymentSchemaVerification{}, fmt.Errorf("%w: %w", domain.ErrPaymentSchemaUnavailable, err)
 	}
 
 	verification := domain.PaymentSchemaVerification{DatabaseName: definition.DatabaseName}
@@ -240,7 +243,7 @@ func (r *MySQLPaymentRepository) GetPaymentByProviderPaymentID(ctx context.Conte
 	if err != nil {
 		return domain.Payment{}, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	if !rows.Next() {
 		return domain.Payment{}, fmt.Errorf("%w: provider=%s provider_payment_id=%s", domain.ErrPaymentRecordNotFound, provider, providerPaymentID)
 	}
@@ -945,6 +948,18 @@ func (r *MySQLPaymentRepository) ProcessWebhook(ctx context.Context, event domai
 	if err := markWebhookProcessed(ctx, tx, event.WebhookEventID, event.ReceivedAt); err != nil {
 		return domain.WebhookProcessingResult{}, err
 	}
+	// Capture the same event ID and payload as the immediate webhook publisher.
+	// A crash after this transaction must not strand a paid order.
+	if published, ok := result.DomainEvent(event.OccurredAt); ok && published.IsOrderResult() {
+		body, err := json.Marshal(published)
+		if err != nil {
+			return domain.WebhookProcessingResult{}, err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO payment_order_outbox(event_id,payload,due_at)
+ VALUES(?,?,UTC_TIMESTAMP(6)+INTERVAL 10 SECOND)`, published.EventID, body); err != nil {
+			return domain.WebhookProcessingResult{}, fmt.Errorf("enqueue order result: %w", err)
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return domain.WebhookProcessingResult{}, err
 	}
@@ -1181,7 +1196,7 @@ func (r *MySQLPaymentRepository) ListSettlementCandidates(
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	candidates := make([]domain.Payment, 0, limit)
 	for rows.Next() {
 		payment, err := scanPayment(rows)
@@ -1424,7 +1439,7 @@ func lockPaymentsForOrder(ctx context.Context, tx *sql.Tx, orderID string) error
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	var paymentID string
 	for rows.Next() {
 		if err := rows.Scan(&paymentID); err != nil {
@@ -1541,7 +1556,7 @@ func findRefundForWebhook(ctx context.Context, tx *sql.Tx, event domain.Verified
 	if err != nil {
 		return domain.Refund{}, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	if !rows.Next() {
 		return domain.Refund{}, domain.ErrRefundRecordNotFound
 	}
@@ -1587,7 +1602,7 @@ func findSingleWebhookPaymentForUpdate(ctx context.Context, tx *sql.Tx, query st
 	if err != nil {
 		return domain.Payment{}, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	if !rows.Next() {
 		return domain.Payment{}, domain.ErrPaymentRecordNotFound
 	}

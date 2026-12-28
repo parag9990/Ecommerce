@@ -522,7 +522,7 @@ func (uc *CampaignUsecase) recordCampaignAudit(ctx context.Context, action domai
 			slog.String("request_id", requestID),
 			slog.String("error", err.Error()),
 		)
-		return fmt.Errorf("%w: %v", domain.ErrAuditWriteFailed, err)
+		return fmt.Errorf("%w: %w", domain.ErrAuditWriteFailed, err)
 	}
 	return nil
 }

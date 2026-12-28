@@ -206,3 +206,10 @@ func nullableString(value string) any {
 	}
 	return value
 }
+
+func (r *MySQLTokenRepository) FindSessionRefreshToken(ctx context.Context, sessionID string) (domain.RefreshToken, error) {
+	return scanRefreshToken(r.db.QueryRowContext(ctx, `
+ SELECT token_id, account_id, session_id, token_hash, parent_token_id, revoked_at, expires_at, created_at
+ FROM refresh_tokens WHERE session_id = ? AND revoked_at IS NULL
+ ORDER BY created_at DESC LIMIT 1`, sessionID))
+}

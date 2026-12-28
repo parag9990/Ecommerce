@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -93,6 +94,8 @@ type OrderItem struct {
 	FulfillmentStatus FulfillmentStatus
 }
 
+var ErrCouponUnavailable = errors.New("coupon unavailable")
+
 type Order struct {
 	OrderID                string
 	UserID                 string
@@ -106,6 +109,7 @@ type Order struct {
 	TotalAmount            int64
 	AddressSnapshot        AddressSnapshot
 	CouponCode             string
+	CouponID               string // Authoritative CMS quote, bound to the redemption at insert.
 	PaymentID              string
 	InventoryReservationID string
 	InventoryReservedUntil time.Time
@@ -310,7 +314,7 @@ func (o Order) validateCreatedSnapshot() error {
 			return err
 		}
 	}
-	if o.SubtotalAmount != subtotal || o.DiscountAmount != 0 || o.ShippingAmount != 0 || o.TaxAmount != 0 || o.TotalAmount != subtotal {
+	if o.SubtotalAmount != subtotal || o.DiscountAmount < 0 || (o.DiscountAmount > 0 && (strings.TrimSpace(o.CouponCode) == "" || o.DiscountAmount > subtotal)) || o.ShippingAmount != 0 || o.TaxAmount != 0 || o.TotalAmount != subtotal-o.DiscountAmount {
 		return fmt.Errorf("%w: Task 3 order totals do not match fresh product snapshots", ErrInvalidOrderTotal)
 	}
 	if err := validateInitialHistory(o.InitialHistory, o); err != nil {

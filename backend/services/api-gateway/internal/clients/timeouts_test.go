@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"ecommerce/api-gateway/internal/config"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 )
@@ -159,3 +161,22 @@ func (s *stubClientStream) CloseSend() error             { return nil }
 func (s *stubClientStream) Context() context.Context     { return s.ctx }
 func (s *stubClientStream) SendMsg(any) error            { return nil }
 func (s *stubClientStream) RecvMsg(any) error            { return io.EOF }
+
+func TestLocalServiceDeadlines(t *testing.T) {
+	for _, env := range []string{"local", "production"} {
+		for _, d := range ServiceDescriptorsFromConfig(config.Config{Environment: env}) {
+			want := TimeoutFor(d.Name)
+			if env == "local" {
+				switch d.Name {
+				case DownstreamUser, DownstreamSearch:
+					want = 8 * time.Second
+				case DownstreamOrder:
+					want = 20 * time.Second
+				}
+			}
+			if d.DefaultTimeout != want {
+				t.Errorf("%s %s deadline %v, want %v", env, d.Name, d.DefaultTimeout, want)
+			}
+		}
+	}
+}

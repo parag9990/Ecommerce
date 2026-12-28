@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/superadmin-service/internal/domain"
 )
 
@@ -88,7 +90,7 @@ func (r *MySQLAuditLogRepository) ListAuditLogs(ctx context.Context, req domain.
 	if err != nil {
 		return domain.AuditLogListResponse{}, err
 	}
-	cursorID, err := domain.ParseAuditLogCursor(req.Pagination.Cursor)
+	cursorID, err := domain.ParseAuditLogCursor(req.Cursor)
 	if err != nil {
 		return domain.AuditLogListResponse{}, err
 	}
@@ -98,9 +100,9 @@ func (r *MySQLAuditLogRepository) ListAuditLogs(ctx context.Context, req domain.
 	if err != nil {
 		return domain.AuditLogListResponse{}, fmt.Errorf("list admin audit logs: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
-	limit := req.Pagination.PageSize
+	limit := req.PageSize
 	logs := make([]domain.AuditLog, 0, limit)
 	var nextCursor string
 	for rows.Next() {
@@ -195,15 +197,15 @@ func auditLogListQuery(req domain.AuditLogListRequest, cursorID uint64) (string,
 	}
 
 	builder.WriteString("\n		ORDER BY id DESC\n		LIMIT ? OFFSET ?")
-	args = append(args, req.Pagination.PageSize+1, auditLogOffset(req, cursorID))
+	args = append(args, req.PageSize+1, auditLogOffset(req, cursorID))
 	return builder.String(), args
 }
 
 func auditLogOffset(req domain.AuditLogListRequest, cursorID uint64) int {
-	if cursorID > 0 || req.Pagination.Page <= 1 {
+	if cursorID > 0 || req.Page <= 1 {
 		return 0
 	}
-	return (req.Pagination.Page - 1) * req.Pagination.PageSize
+	return (req.Page - 1) * req.PageSize
 }
 
 type auditLogScanner interface {

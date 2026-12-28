@@ -13,3 +13,9 @@ services:
   product-service:
     depends_on:
       kafka: {condition: service_healthy}
+  search-service:
+    environment:
+      TYPESENSE_TIMEOUT_MS: "2000"
+      PRODUCT_SERVICE_TIMEOUT_MS: "2000"
+      SEARCH_AUTOCOMPLETE_TYPESENSE_TIMEOUT_MS: "1200"
+      SEARCH_AUTOCOMPLETE_CACHE_TIMEOUT_MS: "250"

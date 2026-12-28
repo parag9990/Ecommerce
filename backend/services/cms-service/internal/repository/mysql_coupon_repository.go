@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/cms-service/internal/usecase"
 )
@@ -241,7 +243,7 @@ WHERE 1 = 1`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	coupons := make([]domain.Coupon, 0, limit)
 	for rows.Next() {
@@ -267,7 +269,7 @@ ORDER BY id ASC`
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	rules := make([]domain.CouponRule, 0)
 	for rows.Next() {
@@ -284,21 +286,20 @@ ORDER BY id ASC`
 }
 
 func (r *MySQLCouponRepository) CountRedemptions(ctx context.Context, couponID string) (int64, error) {
-	const query = `SELECT COUNT(*) FROM coupon_redemptions WHERE coupon_id = ?`
+	const query = `SELECT COUNT(*) FROM coupon_redemptions WHERE restored_at IS NULL AND coupon_id = ?`
 	var count int64
 	err := r.db.QueryRowContext(ctx, query, strings.TrimSpace(couponID)).Scan(&count)
 	return count, err
 }
 
 func (r *MySQLCouponRepository) CountUserRedemptions(ctx context.Context, couponID string, userID string) (int64, error) {
-	const query = `SELECT COUNT(*) FROM coupon_redemptions WHERE coupon_id = ? AND user_id = ?`
+	const query = `SELECT COUNT(*) FROM coupon_redemptions WHERE restored_at IS NULL AND coupon_id = ? AND user_id = ?`
 	var count int64
 	err := r.db.QueryRowContext(ctx, query, strings.TrimSpace(couponID), strings.TrimSpace(userID)).Scan(&count)
 	return count, err
 }
 
-func (r *MySQLCouponRepository) InsertRedemption(ctx context.Context, redemption domain.CouponRedemption, coupon domain.Coupon) error {
-	coupon = coupon.Normalized()
+func (r *MySQLCouponRepository) InsertRedemption(ctx context.Context, redemption domain.CouponRedemption, _ domain.Coupon) error {
 	redemption.CouponID = strings.TrimSpace(redemption.CouponID)
 	redemption.OrderID = strings.TrimSpace(redemption.OrderID)
 	redemption.UserID = strings.TrimSpace(redemption.UserID)
@@ -310,6 +311,13 @@ func (r *MySQLCouponRepository) InsertRedemption(ctx context.Context, redemption
 	}
 	defer rollbackIfOpen(tx)
 
+	released, err := lockCouponOrder(ctx, tx, redemption.OrderID, redemption.UserID)
+	if err != nil {
+		return err
+	}
+	if released {
+		return domain.ErrCouponRedemptionConflict
+	}
 	lockedCoupon, err := scanCoupon(tx.QueryRowContext(ctx, `
 SELECT coupon_id, seller_id, code, discount_type, discount_value, max_discount_amount,
        min_cart_amount, currency, usage_limit, per_user_limit, status, starts_at,
@@ -320,6 +328,9 @@ LIMIT 1
 FOR UPDATE`, redemption.CouponID))
 	if err != nil {
 		return err
+	}
+	if lockedCoupon.Status != domain.CouponStatusActive || (lockedCoupon.StartsAt != nil && redemption.RedeemedAt.Before(*lockedCoupon.StartsAt)) || (lockedCoupon.EndsAt != nil && !redemption.RedeemedAt.Before(*lockedCoupon.EndsAt)) {
+		return domain.ErrCouponRedemptionConflict
 	}
 	if lockedCoupon.Currency != redemption.Discount.Currency {
 		return domain.ErrCouponCurrencyMismatch
@@ -392,7 +403,7 @@ func (r *MySQLCouponRepository) GetRedemption(ctx context.Context, couponID stri
 	const query = `
 SELECT redemption_id, coupon_id, campaign_id, order_id, user_id, discount_amount, currency, request_id, redeemed_at, created_at
 FROM coupon_redemptions
-WHERE coupon_id = ? AND order_id = ?
+WHERE coupon_id = ? AND order_id = ? AND restored_at IS NULL
 LIMIT 1`
 	return scanCouponRedemption(r.db.QueryRowContext(ctx, query, strings.TrimSpace(couponID), strings.TrimSpace(orderID)))
 }
@@ -556,13 +567,13 @@ func decodeRuleValue(raw []byte, rule *domain.CouponRule) error {
 
 func countRedemptionsTx(ctx context.Context, tx *sql.Tx, couponID string) (int64, error) {
 	var count int64
-	err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM coupon_redemptions WHERE coupon_id = ?`, strings.TrimSpace(couponID)).Scan(&count)
+	err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM coupon_redemptions WHERE restored_at IS NULL AND coupon_id = ?`, strings.TrimSpace(couponID)).Scan(&count)
 	return count, err
 }
 
 func countUserRedemptionsTx(ctx context.Context, tx *sql.Tx, couponID string, userID string) (int64, error) {
 	var count int64
-	err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM coupon_redemptions WHERE coupon_id = ? AND user_id = ?`, strings.TrimSpace(couponID), strings.TrimSpace(userID)).Scan(&count)
+	err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM coupon_redemptions WHERE restored_at IS NULL AND coupon_id = ? AND user_id = ?`, strings.TrimSpace(couponID), strings.TrimSpace(userID)).Scan(&count)
 	return count, err
 }
 
@@ -692,4 +703,42 @@ func utcOrNow(value time.Time) time.Time {
 
 func (r *MySQLCouponRepository) String() string {
 	return fmt.Sprintf("%T", r)
+}
+
+// Both operations lock the same order first. A release received before a
+// delayed redemption is durable and makes that redemption fail closed.
+func lockCouponOrder(ctx context.Context, tx *sql.Tx, id, user string) (bool, error) {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO coupon_order_fences(order_id,user_id) VALUES(?,?) ON DUPLICATE KEY UPDATE order_id=order_id`, id, user); err != nil {
+		return false, err
+	}
+	var owner string
+	var released bool
+	if err := tx.QueryRowContext(ctx, "SELECT user_id,released FROM coupon_order_fences WHERE order_id=? FOR UPDATE", id).Scan(&owner, &released); err != nil {
+		return false, err
+	}
+	if owner != user {
+		return false, domain.ErrCouponRedemptionConflict
+	}
+	return released, nil
+}
+
+func (r *MySQLCouponRepository) RestoreCoupon(ctx context.Context, id, user string) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer rollbackIfOpen(tx)
+	released, err := lockCouponOrder(ctx, tx, id, user)
+	if err != nil {
+		return err
+	}
+	if !released {
+		if _, err = tx.ExecContext(ctx, "UPDATE coupon_order_fences SET released=TRUE WHERE order_id=?", id); err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, "UPDATE coupon_redemptions SET restored_at=UTC_TIMESTAMP(6) WHERE order_id=? AND user_id=? AND restored_at IS NULL", id, user); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }

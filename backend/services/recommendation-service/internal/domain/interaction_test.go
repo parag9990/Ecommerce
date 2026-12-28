@@ -49,7 +49,8 @@ func TestInteractionDedupeKeyAndIDAreStable(t *testing.T) {
 	if key != "evt_123#purchase#prod_123#var_1" {
 		t.Fatalf("dedupe key = %s", key)
 	}
-	if NewInteractionID(key) != NewInteractionID(key) {
+	first := NewInteractionID(key)
+	if first == "" || first != NewInteractionID(key) {
 		t.Fatal("interaction id should be deterministic")
 	}
 }

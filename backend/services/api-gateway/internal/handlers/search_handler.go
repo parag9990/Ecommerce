@@ -12,6 +12,7 @@ import (
 
 	gatewayauth "ecommerce/api-gateway/internal/auth"
 	"ecommerce/api-gateway/internal/middleware"
+
 	searchv1 "github.com/parag/ecommerce/backend/shared/gen/go/ecommerce/search/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -341,5 +342,12 @@ func (h *SearchHandler) writeGRPCError(w http.ResponseWriter, r *http.Request, e
 	default:
 		h.logger.ErrorContext(r.Context(), "gateway_search_grpc_error", slog.String("code", code.String()))
 		writeAPIError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error")
+	}
+}
+
+// SetTimeout configures the downstream budget before serving requests.
+func (h *SearchHandler) SetTimeout(timeout time.Duration) {
+	if timeout > 0 {
+		h.timeout = timeout
 	}
 }

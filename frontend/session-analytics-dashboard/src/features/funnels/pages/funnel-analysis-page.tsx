@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 
 import type { FunnelReportRequest } from "../../../api/session-api";
 import {
-  getDefaultDateRange,
+  getDateRangeForPreset,
   validateDateRange,
   type DateRange
 } from "../../../lib/date-range";
@@ -23,7 +23,7 @@ import { defaultFunnelSteps } from "../lib/funnel-format";
 
 export function FunnelAnalysisPage() {
   const [dateRange, setDateRange] = useState<DateRange>(() =>
-    getDefaultDateRange()
+    getDateRangeForPreset("today")
   );
   const [filters, setFilters] = useState<SegmentFilters>(defaultSegmentFilters);
 

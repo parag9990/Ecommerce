@@ -295,7 +295,8 @@ func (s *SellerProductService) PublishProduct(ctx context.Context, request Produ
 	}
 
 	eventType := domain.ProductEventUpdated
-	if product.Status == domain.ProductStatusPublished {
+	switch product.Status {
+	case domain.ProductStatusPublished:
 		eventType = domain.ProductEventPublished
 	}
 	event, err := s.buildProductEvent(ctx, eventType, *product, product.UpdatedAt)
@@ -382,9 +383,10 @@ func (s *SellerProductService) ModerateProduct(ctx context.Context, request Prod
 	}
 	product.UpdatedBy = request.Actor.ActorID()
 	eventType := domain.ProductEventUpdated
-	if product.Status == domain.ProductStatusPublished {
+	switch product.Status {
+	case domain.ProductStatusPublished:
 		eventType = domain.ProductEventPublished
-	} else if product.Status == domain.ProductStatusUnpublished || product.Status == domain.ProductStatusArchived {
+	case domain.ProductStatusUnpublished, domain.ProductStatusArchived:
 		eventType = domain.ProductEventUnpublished
 	}
 	event, err := s.buildProductEvent(ctx, eventType, *product, product.UpdatedAt)

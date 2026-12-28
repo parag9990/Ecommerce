@@ -50,7 +50,7 @@ func (r *MySQLCredentialRepository) FindByIdentifier(ctx context.Context, identi
 		SELECT
 			a.account_id,
 			a.status,
-			a.email_verified,
+			COALESCE(a.email,''),a.email_verified,
 			a.phone_verified,
 			c.password_hash,
 			c.password_algo,
@@ -77,7 +77,7 @@ func (r *MySQLCredentialRepository) FindByIdentifier(ctx context.Context, identi
 	err := row.Scan(
 		&accountCredential.AccountID,
 		&status,
-		&accountCredential.EmailVerified,
+		&accountCredential.Email, &accountCredential.EmailVerified,
 		&accountCredential.PhoneVerified,
 		&accountCredential.Credential.PasswordHash,
 		&accountCredential.Credential.PasswordAlgo,

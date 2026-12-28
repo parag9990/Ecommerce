@@ -1,3 +1,4 @@
+import { RefundRequest } from "./refund-request";
 import { X } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -132,10 +133,11 @@ export function PaymentDetailPanel({
               </section>
 
               <PaymentAttemptsTimeline attempts={attempts} />
+              <RefundRequest key={payment.payment_id} payment={payment} refunds={refunds} />
 
               <div>
                 <h3 className="text-base font-semibold text-slate-950">Linked Refunds</h3>
-                <p className="mt-1 text-sm text-slate-600">Read-only refund context for this payment.</p>
+                <p className="mt-1 text-sm text-slate-600">Refund history for this payment.</p>
                 <div className="mt-3">
                   <RefundTable
                     refunds={refunds}

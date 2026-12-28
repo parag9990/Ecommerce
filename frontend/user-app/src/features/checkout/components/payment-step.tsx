@@ -8,6 +8,7 @@ type PaymentStepProps = {
 };
 
 const providerLabels: Record<string, string> = {
+  mock: 'Local mock payment (no charge)',
   razorpay: 'UPI / Razorpay',
   stripe: 'Card / Stripe',
 };
