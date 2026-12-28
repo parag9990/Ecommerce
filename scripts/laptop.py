@@ -183,8 +183,130 @@ def health():
     raise SystemExit("Catalog unavailable")
 
 
+ACCOUNT_STATE = LOCAL / "auth-owned.json"
+ACCOUNT_SERVICES = {
+    "mysql": 400, "rabbitmq": 280, "redis": 70, "mailpit": 64,
+    "notification-service": 80, "user-service": 80, "auth-service": 80,
+    "cart-service": 96, "api-gateway": 96, "user-app": 64,
+}
+
+
+def account_name(service):
+    return "ecomqa23-login-gateway" if service == "api-gateway" else f"ecomqa23-{service}-1"
+
+
+def verify_account_container(service, info):
+    labels = info["Config"]["Labels"]
+    if (labels.get("com.docker.compose.project") != "ecomqa23"
+            or labels.get("com.docker.compose.service") != service
+            or info["HostConfig"]["NetworkMode"] != NETWORK
+            or any(b["HostIp"] != "127.0.0.1" for group in
+                   (info["HostConfig"]["PortBindings"] or {}).values() for b in group)):
+        raise SystemExit(f"Unexpected QA identity or port for {service}")
+    if service in ("mysql", "redis", "rabbitmq"):
+        if not any(v.get("Name") == f"ecomqa23_{service}_data" for v in info["Mounts"]):
+            raise SystemExit(f"Unexpected data volume for {service}")
+    env = info["Config"]["Env"]
+    if service == "notification-service":
+        for setting in ("EMAIL_PROVIDER=smtp", "EMAIL_SMTP_HOST=mailpit", "EMAIL_SMTP_PORT=1025",
+                        "SMS_ENABLED=false", "PUSH_ENABLED=false", "WHATSAPP_LIKE_ENABLED=false"):
+            if "NOTIFICATION_" + setting not in env:
+                raise SystemExit("Local Mailpit configuration required")
+    if service == "api-gateway" and "GATEWAY_READY_SERVICES=auth,user,notification" not in env:
+        raise SystemExit("Expected the existing account gateway")
+
+
+def save_accounts(ids):
+    temp = ACCOUNT_STATE.with_suffix(".tmp")
+    temp.write_text(json.dumps(ids))
+    temp.replace(ACCOUNT_STATE)
+
+
+def account_health():
+    for service in ACCOUNT_SERVICES:
+        info = inspect(account_name(service))
+        verify_account_container(service, info)
+        state = info["State"]
+        if not state["Running"] or state["Health"]["Status"] != "healthy":
+            raise SystemExit(f"{service} unavailable")
+    for path in ("8080/health/live", "8080/health/ready", "3000/login"):
+        with urllib.request.urlopen("http://127.0.0.1:" + path, timeout=5) as response:
+            if response.status != 200:
+                raise SystemExit(f"Failed check {path}")
+    print("QA accounts only http://localhost:3000/login · no catalog, checkout or reporting")
+
+
+def accounts(action, preview):
+    owned = json.loads(ACCOUNT_STATE.read_text()) if ACCOUNT_STATE.exists() else {}
+    if action == "accounts-health":
+        return account_health()
+    if action == "accounts-stop":
+        for service in reversed(ACCOUNT_SERVICES):
+            name = account_name(service)
+            if name in owned:
+                if inspect(name)["Id"] != owned[name]:
+                    raise SystemExit("Refusing to stop a replaced container")
+                # Do not let Docker escalate SIGTERM to SIGKILL while draining queues.
+                # The CLI wait is bounded by docker(). Keep ownership on interruption.
+                try:
+                    docker("stop", "-t", "-1", owned[name])
+                except subprocess.TimeoutExpired:
+                    raise SystemExit(f"Still draining {name}. Dependencies retained. Check logs.") from None
+                state = inspect(owned[name])["State"]
+                if state["Running"] or state["ExitCode"] != 0 or state["OOMKilled"]:
+                    raise SystemExit(f"Unclean stop for {name}. Inspect logs before continuing.")
+                del owned[name]
+                save_accounts(owned)
+        return
+    running = set(docker("ps", "--format", "{{.Names}}").split())
+    if running - set(owned) - {DB, WEB, READER}:
+        raise SystemExit("Review other running workloads first")
+    db = inspect(DB)
+    if (db["Id"] != preview.get(DB) or DB not in running
+            or db["State"]["Health"]["Status"] != "healthy"
+            or not any(v.get("Name") == "ecomqa23_mongodb_data" for v in db["Mounts"])):
+        raise SystemExit("Start the isolated catalog preview first")
+    for service in ACCOUNT_SERVICES:
+        info = inspect(account_name(service))
+        verify_account_container(service, info)
+        if info["State"]["Running"] and owned.get(account_name(service)) != info["Id"]:
+            raise SystemExit("Refusing to adopt existing workloads")
+    for service, allowance in ACCOUNT_SERVICES.items():
+        name = account_name(service)
+        if name in running:
+            continue
+        check(allowance)
+        if int(docker("exec", DB, "grep", "MemAvailable", "/proc/meminfo").split()[1]) < 2048*1024:
+            raise SystemExit("Low Docker VM memory")
+        if service == "api-gateway":
+            for target in (WEB, READER):
+                if target in running:
+                    if preview.get(target) != inspect(target)["Id"]:
+                        raise SystemExit("Preview container changed")
+                    docker("stop", "-t", "20", preview[target])
+        info = inspect(name)
+        verify_account_container(service, info)
+        if info["State"]["Running"]:
+            raise SystemExit("Container started outside this run")
+        owned[name] = info["Id"]
+        save_accounts(owned)
+        docker("start", owned[name])
+        for _ in range(40):
+            time.sleep(1)
+            state = inspect(name)["State"]
+            m = metrics()
+            if m["available"] < 1024 or m["free_swap"] < 512 or not state["Running"]:
+                raise SystemExit(f"Hold after {service}. Check resources and logs.")
+            if state["Health"]["Status"] == "healthy":
+                break
+        else:
+            raise SystemExit(f"Health timeout for {service}")
+    account_health()
+
+
 def main(action):
-    print("Preview uses MongoDB, product reader and static User App. No login, search, cart or checkout.")
+    if not action.startswith("accounts"):
+        print("Preview uses MongoDB, product reader and static User App. No login, search, cart or checkout.")
     print("MiB, pressure % and free inodes", metrics())
     if action == "doctor":
         print("Initial blockers", blockers(metrics(), 192))
@@ -196,6 +318,8 @@ def main(action):
     with (LOCAL / "preview.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         ids = json.loads(STATE.read_text()) if STATE.exists() else {}
+        if action in ("accounts", "accounts-health", "accounts-stop"):
+            return accounts(action, ids)
         if action == "stop":
             return stop(ids)
         if action == "plan":
@@ -205,7 +329,7 @@ def main(action):
         if action == "start":
             launch(ids)
         elif action != "health":
-            raise SystemExit("Use doctor, plan, start, health or stop")
+            raise SystemExit("Use doctor, plan, start, health, stop, accounts, accounts-health or accounts-stop")
         health()
 
 

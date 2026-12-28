@@ -47,6 +47,53 @@ class GuardTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "active swap"):
                 laptop.check(192)
 
+    def test_qa_only(self):
+        service = "mysql"
+        info = {
+            "Config": {"Labels": {"com.docker.compose.project": "ecomqa23",
+                                  "com.docker.compose.service": service}, "Env": []},
+            "HostConfig": {"NetworkMode": laptop.NETWORK, "PortBindings": {}},
+            "Mounts": [{"Name": "ecomqa23_mysql_data"}],
+        }
+        laptop.verify_account_container(service, info)
+        info["Mounts"][0]["Name"] = "other_mysql_data"
+        with self.assertRaisesRegex(SystemExit, "volume"):
+            laptop.verify_account_container(service, info)
+        info["HostConfig"]["PortBindings"] = {"3306/tcp": [{"HostIp":"0.0.0.0"}]}
+        with self.assertRaisesRegex(SystemExit, "port"):
+            laptop.verify_account_container(service, info)
+
+    def test_accounts_stop_is_scoped(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(laptop, "ACCOUNT_STATE", Path(tmp)/"ids"), \
+                patch.object(laptop, "inspect", return_value={"Id":"a", "State":{"Running":False,"ExitCode":0,"OOMKilled":False}}), \
+                patch.object(laptop, "docker") as docker:
+            laptop.save_accounts({laptop.account_name("user-app"):"a"})
+            laptop.accounts("accounts-stop", {})
+            docker.assert_called_once_with("stop", "-t", "-1", "a")
+            self.assertEqual(laptop.ACCOUNT_STATE.read_text(), "{}")
+
+    def test_unclean_stop_preserves_dependencies(self):
+        ids = {laptop.account_name("notification-service"): "notify",
+               laptop.account_name("rabbitmq"): "broker"}
+        state = {"Running": False, "ExitCode": 137, "OOMKilled": False}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(laptop, "ACCOUNT_STATE", Path(tmp)/"ids"), \
+                patch.object(laptop, "inspect", return_value={"Id":"notify", "State":state}), \
+                patch.object(laptop, "docker") as docker:
+            laptop.save_accounts(ids)
+            with self.assertRaisesRegex(SystemExit, "Unclean stop"):
+                laptop.accounts("accounts-stop", {})
+            docker.assert_called_once_with("stop", "-t", "-1", "notify")
+            self.assertEqual(laptop.json.loads(laptop.ACCOUNT_STATE.read_text()), ids)
+
+    def test_accounts_stop_replaced(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(laptop, "ACCOUNT_STATE", Path(tmp)/"ids"), \
+                patch.object(laptop, "inspect", return_value={"Id":"b"}), \
+                patch.object(laptop, "docker") as docker:
+            laptop.save_accounts({laptop.account_name("user-app"):"a"})
+            with self.assertRaisesRegex(SystemExit, "replaced"):
+                laptop.accounts("accounts-stop", {})
+            docker.assert_not_called()
+
     def test_lock(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(laptop, "LOCAL", Path(tmp)), \
                 patch.object(laptop, "docker", return_value="desktop-linux"):
