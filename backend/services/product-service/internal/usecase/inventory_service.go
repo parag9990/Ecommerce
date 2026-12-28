@@ -57,8 +57,9 @@ type InventoryReservationResult struct {
 }
 
 type InventoryReservationActionRequest struct {
-	ReservationID string
-	Reason        string
+	CancelledOrderID string
+	ReservationID    string
+	Reason           string
 }
 
 type ExpireInventoryReservationsRequest struct {
@@ -216,10 +217,18 @@ func (s *InventoryService) ReleaseInventory(ctx context.Context, request Invento
 		return fmt.Errorf("find inventory reservation for release: %w", err)
 	}
 
+	if request.CancelledOrderID != "" && request.CancelledOrderID != reservation.OrderID {
+		return serviceError(ErrorKindFailedPrecondition, ErrorCodeReservationNotActive, "reservation does not belong to cancelled order", nil)
+	}
 	switch reservation.Status {
 	case domain.ReservationStatusReleased, domain.ReservationStatusExpired:
 		return nil
 	case domain.ReservationStatusCommitted:
+		// Only the authenticated Order cancellation can reverse sold stock.
+		// A normal release is restricted to uncommitted reservations.
+		if request.CancelledOrderID != "" && s.atomic != nil {
+			return s.releaseReservation(ctx, *reservation, "order_cancelled", s.clock.Now().UTC())
+		}
 		return serviceError(ErrorKindFailedPrecondition, ErrorCodeReservationAlreadyCommitted, "committed reservation cannot be released", nil)
 	case domain.ReservationStatusReserved:
 		return s.releaseReservation(ctx, *reservation, normalizeReason(request.Reason, "manual_release"), s.clock.Now().UTC())

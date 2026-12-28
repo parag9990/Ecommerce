@@ -352,3 +352,18 @@ func (p paymentClientPayloadResponse) actionToken() string {
 	}
 	return ""
 }
+
+// ApplyInventory delivers an idempotent action from the order recovery queue.
+func (c *ProductHTTPClient) ApplyInventory(ctx context.Context, order, reservation, action string) error {
+	path := "/internal/v1/inventory/reservations/" + url.PathEscape(reservation)
+	switch action {
+	case "commit":
+		return c.CommitInventory(ctx, usecase.CommitInventoryRequest{ReservationID: reservation, IdempotencyKey: "inventory_commit:" + order})
+	case "cancel":
+		return c.post(ctx, path+"/release", map[string]string{"reservation_id": reservation, "cancelled_order_id": order, "reason": "order_cancelled"}, nil, "inventory_cancel:"+order)
+	case "release":
+		return c.ReleaseInventory(ctx, usecase.ReleaseInventoryRequest{ReservationID: reservation, Reason: "checkout_abandoned", IdempotencyKey: "inventory_release:" + order + ":abandoned"})
+	default:
+		return fmt.Errorf("unsupported inventory action %q", action)
+	}
+}

@@ -169,3 +169,26 @@ func validBuildCreatedOrderInput() BuildCreatedOrderInput {
 		CreatedAt: time.Date(2026, time.May, 26, 10, 0, 0, 0, time.UTC),
 	}
 }
+
+func TestCouponTotalMustMatchNetCharge(t *testing.T) {
+	o, err := BuildCreatedOrder(validBuildCreatedOrderInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	if err := o.AttachInventoryReservation("res_test", now.Add(time.Minute), now); err != nil {
+		t.Fatal(err)
+	}
+	o.CouponCode = "QA"
+	o.DiscountAmount = 30
+	o.TotalAmount -= 30
+	if err := o.ValidateForCreation(); err != nil {
+		t.Fatal(err)
+	}
+	for _, amount := range []int64{-1, 0, 29, o.SubtotalAmount} {
+		o.DiscountAmount = amount
+		if !errors.Is(o.ValidateForCreation(), ErrInvalidOrderTotal) {
+			t.Fatalf("accepted invalid discount %d", amount)
+		}
+	}
+}

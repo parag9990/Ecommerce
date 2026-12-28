@@ -96,3 +96,24 @@ func TestPaymentHTTPClientAuthenticatesAndMapsClientAction(t *testing.T) {
 		t.Fatalf("result=%+v err=%v", result, err)
 	}
 }
+
+func TestInventoryCancellationCarriesOrderAndReservation(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]string
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		if r.URL.Path != "/internal/v1/inventory/reservations/res_01/release" || body["cancelled_order_id"] != "ord_01" || body["reservation_id"] != "res_01" {
+			t.Error("missing cancellation identity")
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	c, err := NewProductHTTPClient(server.URL, server.Client(), "local-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.ApplyInventory(context.Background(), "ord_01", "res_01", "cancel"); err != nil {
+		t.Fatal(err)
+	}
+}

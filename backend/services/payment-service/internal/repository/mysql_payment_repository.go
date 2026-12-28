@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -946,6 +947,18 @@ func (r *MySQLPaymentRepository) ProcessWebhook(ctx context.Context, event domai
 	}
 	if err := markWebhookProcessed(ctx, tx, event.WebhookEventID, event.ReceivedAt); err != nil {
 		return domain.WebhookProcessingResult{}, err
+	}
+	// Capture the same event ID and payload as the immediate webhook publisher.
+	// A crash after this transaction must not strand a paid order.
+	if published, ok := result.DomainEvent(event.OccurredAt); ok && published.IsOrderResult() {
+		body, err := json.Marshal(published)
+		if err != nil {
+			return domain.WebhookProcessingResult{}, err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO payment_order_outbox(event_id,payload,due_at)
+ VALUES(?,?,UTC_TIMESTAMP(6)+INTERVAL 10 SECOND)`, published.EventID, body); err != nil {
+			return domain.WebhookProcessingResult{}, fmt.Errorf("enqueue order result: %w", err)
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return domain.WebhookProcessingResult{}, err

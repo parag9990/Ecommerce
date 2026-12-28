@@ -28,6 +28,8 @@ func toStatusError(err error) error {
 		errors.Is(err, domain.ErrTrackingRequired), errors.Is(err, domain.ErrInvalidPaymentResult),
 		errors.Is(err, domain.ErrIdempotencyKeyRequired), errors.Is(err, domain.ErrIdempotencyKeyInvalid):
 		return status.Error(codes.InvalidArgument, "invalid request")
+	case errors.Is(err, domain.ErrCouponUnavailable):
+		return status.Error(codes.FailedPrecondition, "coupon unavailable")
 	case errors.Is(err, domain.ErrIdempotencyConflict):
 		return status.Error(codes.AlreadyExists, "idempotency key conflicts with an earlier checkout request")
 	case errors.Is(err, domain.ErrCheckoutInProgress):

@@ -14,7 +14,9 @@ import (
 )
 
 type MySQLOrderRepository struct {
-	db *sql.DB
+	db        *sql.DB
+	coupons   CouponClient
+	inventory InventoryActions
 }
 
 func NewMySQLOrderRepository(db *sql.DB) (*MySQLOrderRepository, error) {
@@ -39,6 +41,31 @@ func (r *MySQLOrderRepository) CreateOrderAndAttachClaim(ctx context.Context, or
 		return fmt.Errorf("marshal address snapshot: %w", err)
 	}
 
+	committed := false
+	if order.CouponCode != "" {
+		if r.coupons == nil || order.CouponID == "" {
+			return domain.ErrCouponUnavailable
+		}
+		// Durable recovery even if the process dies before receiving a CMS response.
+		prepared, err := r.db.ExecContext(ctx, `INSERT INTO order_coupon_releases(order_id,user_id,claim_id,reservation_id,due_at)
+ SELECT ?,user_id,id,?,UTC_TIMESTAMP(6)+INTERVAL 2 MINUTE FROM order_idempotency_keys
+ WHERE user_id=? AND idempotency_key=? AND request_hash=? AND status='processing' AND order_id IS NULL`,
+			order.OrderID, order.InventoryReservationID, order.UserID, claim.Key, claim.RequestHash)
+		if err != nil {
+			return databaseUnavailable("prepare coupon", err)
+		}
+		if n, err := prepared.RowsAffected(); err != nil || n != 1 {
+			return domain.ErrCheckoutInProgress
+		}
+		defer func() {
+			if !committed {
+				r.releaseCoupon(order.OrderID)
+			}
+		}()
+		if err := r.coupons.Redeem(ctx, order); err != nil {
+			return err
+		}
+	}
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return fmt.Errorf("begin create order transaction: %w", err)
@@ -47,6 +74,18 @@ func (r *MySQLOrderRepository) CreateOrderAndAttachClaim(ctx context.Context, or
 		_ = tx.Rollback()
 	}()
 
+	if order.CouponCode != "" {
+		res, err := tx.ExecContext(ctx, "DELETE FROM order_coupon_releases WHERE order_id=? AND ready=FALSE", order.OrderID)
+		if err != nil {
+			return databaseUnavailable("attach coupon", err)
+		}
+		if n, err := res.RowsAffected(); err != nil || n != 1 {
+			return domain.ErrCouponUnavailable
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+	}
 	if err := insertOrder(ctx, tx, order, addressJSON); err != nil {
 		return err
 	}
@@ -60,6 +99,14 @@ func (r *MySQLOrderRepository) CreateOrderAndAttachClaim(ctx context.Context, or
 	}
 	if err := insertOutboxEvent(ctx, tx, event); err != nil {
 		return err
+	}
+	if order.TotalAmount == 0 && order.DiscountAmount > 0 {
+		if err := queueInventory(ctx, tx, order.OrderID, "commit"); err != nil {
+			return err
+		}
+		if err := settleCoveredOrder(ctx, tx, order, event.TraceID); err != nil {
+			return err
+		}
 	}
 	result, err := tx.ExecContext(ctx, `
 		UPDATE order_idempotency_keys
@@ -87,6 +134,10 @@ func (r *MySQLOrderRepository) CreateOrderAndAttachClaim(ctx context.Context, or
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("%w: commit create order transaction: %w", domain.ErrOrderCreateOutcomeUnknown, err)
+	}
+	committed = true
+	if order.TotalAmount == 0 {
+		r.flushInventory(ctx, order.OrderID)
 	}
 	return nil
 }
@@ -526,8 +577,16 @@ func (r *MySQLOrderRepository) CancelOrder(
 	if affected != 1 {
 		return domain.Order{}, domain.ErrInvalidOrderStatusTransition
 	}
+	if err := queueInventory(ctx, tx, orderID, "cancel"); err != nil {
+		return domain.Order{}, databaseUnavailable("queue inventory cancellation", err)
+	}
+	queued, err := tx.ExecContext(ctx, `INSERT INTO order_coupon_releases(order_id,user_id,ready,due_at)
+ SELECT order_id,user_id,TRUE,UTC_TIMESTAMP(6) FROM orders WHERE order_id=? AND coupon_code IS NOT NULL AND coupon_code<>''`, orderID)
+	if err != nil {
+		return domain.Order{}, databaseUnavailable("queue cancelled coupon", err)
+	}
 	if _, err := tx.ExecContext(ctx, `
-		UPDATE order_items
+ UPDATE order_items
 		SET fulfillment_status = ?
 		WHERE order_id = ?
 		  AND fulfillment_status NOT IN ('cancelled', 'returned', 'delivered')
@@ -542,6 +601,10 @@ func (r *MySQLOrderRepository) CancelOrder(
 	}
 	if err := tx.Commit(); err != nil {
 		return domain.Order{}, databaseUnavailable("commit cancel order transaction", err)
+	}
+	r.flushInventory(ctx, orderID)
+	if n, _ := queued.RowsAffected(); n > 0 {
+		r.releaseCoupon(orderID)
 	}
 	return r.GetOrder(ctx, orderID)
 }
@@ -765,6 +828,11 @@ func (r *MySQLOrderRepository) transitionWithHistory(
 	}
 	if event != nil {
 		if err := insertOutboxEvent(ctx, tx, *event); err != nil {
+			return false, err
+		}
+	}
+	if history.ToStatus == domain.OrderStatusPaid {
+		if err := queueInventory(ctx, tx, history.OrderID, "commit"); err != nil {
 			return false, err
 		}
 	}

@@ -98,6 +98,8 @@ func TestMySQLOrderRepositoryCancelsOrderWithOutboxEventInOneTransaction(t *test
 	mock.ExpectExec("UPDATE orders").
 		WithArgs("cancelled", "ord_1", "pending_payment").
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec("INSERT INTO order_inventory_actions").WithArgs("cancel", "ord_1", "cancel").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec("INSERT INTO order_coupon_releases").WithArgs("ord_1").WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectExec("UPDATE order_items").
 		WithArgs("cancelled", "ord_1").
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -188,4 +190,109 @@ func expectGetCancelledOrder(mock sqlmock.Sqlmock, now time.Time) {
 			"SKU-1", "Product", nil, int32(1), "INR",
 			int64(1000), int64(0), int64(0), int64(1000), "cancelled",
 		))
+}
+
+type couponStub struct {
+	redemption, restoration error
+	calls, redeems          int
+}
+
+func (c *couponStub) Redeem(context.Context, domain.Order) error    { c.redeems++; return c.redemption }
+func (c *couponStub) Restore(context.Context, string, string) error { c.calls++; return c.restoration }
+
+func TestCouponReleaseAfterLostResponse(t *testing.T) {
+	db, mock := newMockDB(t)
+	repo, _ := NewMySQLOrderRepository(db)
+	c := &couponStub{redemption: domain.ErrTemporarilyUnavailable, restoration: domain.ErrTemporarilyUnavailable}
+	repo.SetCouponClient(c)
+	order, claim := validOrderAndClaim()
+	order.CouponCode, order.CouponID = "QA", "coupon_1"
+	order.TotalAmount, order.DiscountAmount = 0, order.SubtotalAmount
+	mock.ExpectExec("INSERT INTO order_coupon_releases").WithArgs(order.OrderID, order.InventoryReservationID, order.UserID, claim.Key, claim.RequestHash).WillReturnResult(sqlmock.NewResult(1, 1))
+	expectRelease := func() {
+		mock.ExpectExec("UPDATE order_coupon_releases").WithArgs(order.OrderID).WillReturnResult(sqlmock.NewResult(0, 1))
+		mock.ExpectQuery("SELECT user_id,reservation_id FROM order_coupon_releases").WillReturnRows(sqlmock.NewRows([]string{"user_id", "reservation_id"}).AddRow(order.UserID, nil))
+	}
+	expectRelease()
+	ctx := context.Background()
+	if err := repo.CreateOrderAndAttachClaim(ctx, order, claim, validCreatedOutboxEvent(order)); !errors.Is(err, domain.ErrTemporarilyUnavailable) {
+		t.Fatal(err)
+	}
+	c.restoration = nil
+	expectRelease()
+	mock.ExpectExec("UPDATE order_idempotency_keys k").WithArgs(order.OrderID).WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec("DELETE FROM order_coupon_releases").WillReturnResult(sqlmock.NewResult(0, 1))
+	if err := repo.tryRelease(ctx, order.OrderID); err != nil || c.calls != 2 {
+		t.Fatalf("retry: %v calls %d", err, c.calls)
+	}
+	assertMockExpectations(t, mock)
+}
+
+func TestCoveredOrderCommitsPaidHistoryWithoutPayment(t *testing.T) {
+	db, mock := newMockDB(t)
+	repo, _ := NewMySQLOrderRepository(db)
+	order, claim := validOrderAndClaim()
+	order.CouponCode, order.CouponID = "QA", "coupon_1"
+	order.TotalAmount, order.DiscountAmount = 0, order.SubtotalAmount
+	repo.SetCouponClient(&couponStub{})
+	mock.ExpectExec("INSERT INTO order_coupon_releases").WithArgs(order.OrderID, order.InventoryReservationID, order.UserID, claim.Key, claim.RequestHash).WillReturnResult(sqlmock.NewResult(1, 1))
+	mock.ExpectBegin()
+	for _, q := range []string{"DELETE FROM order_coupon_releases", "INSERT INTO orders", "INSERT INTO order_items", "INSERT INTO order_status_history", "INSERT INTO order_outbox_events", "INSERT INTO order_inventory_actions", "UPDATE orders SET status='paid'.*payment_id IS NULL", "INSERT INTO order_status_history", "INSERT INTO order_outbox_events", "UPDATE order_idempotency_keys"} {
+		mock.ExpectExec(q).WillReturnResult(sqlmock.NewResult(1, 1))
+	}
+	mock.ExpectCommit()
+	if err := repo.CreateOrderAndAttachClaim(context.Background(), order, claim, validCreatedOutboxEvent(order)); err != nil {
+		t.Fatal(err)
+	}
+	assertMockExpectations(t, mock)
+}
+
+func TestCouponCheckoutRequiresLiveUnboundClaim(t *testing.T) {
+	db, mock := newMockDB(t)
+	repo, _ := NewMySQLOrderRepository(db)
+	// Any attempt to contact CMS before associating the claim is an error.
+	client := &couponStub{}
+	repo.SetCouponClient(client)
+	order, claim := validOrderAndClaim()
+	order.CouponCode, order.CouponID = "QA", "coupon_1"
+	order.TotalAmount, order.DiscountAmount = 0, order.SubtotalAmount
+	mock.ExpectExec("INSERT INTO order_coupon_releases.*FROM order_idempotency_keys.*status='processing' AND order_id IS NULL").
+		WithArgs(order.OrderID, order.InventoryReservationID, order.UserID, claim.Key, claim.RequestHash).WillReturnResult(sqlmock.NewResult(0, 0))
+	err := repo.CreateOrderAndAttachClaim(context.Background(), order, claim, validCreatedOutboxEvent(order))
+	if client.redeems != 0 || !errors.Is(err, domain.ErrCheckoutInProgress) {
+		t.Fatalf("missing checkout claim: %v", err)
+	}
+	assertMockExpectations(t, mock)
+}
+
+type retryInventory struct{ attempts int }
+
+func (i *retryInventory) ApplyInventory(_ context.Context, order, reservation, action string) error {
+	if order != "ord_1" || reservation != "res_1" || action != "cancel" {
+		return errors.New("wrong reservation action")
+	}
+	i.attempts++
+	if i.attempts == 1 {
+		return domain.ErrTemporarilyUnavailable
+	}
+	return nil
+}
+
+func TestInventoryRecoveryKeepsFailedDelivery(t *testing.T) {
+	db, mock := newMockDB(t)
+	repo, _ := NewMySQLOrderRepository(db)
+	client := &retryInventory{}
+	repo.SetInventoryActions(client)
+	for attempt := 1; attempt <= 2; attempt++ {
+		mock.ExpectQuery("SELECT reservation_id,action FROM order_inventory_actions").WithArgs("ord_1").WillReturnRows(sqlmock.NewRows([]string{"reservation_id", "action"}).AddRow("res_1", "cancel"))
+		mock.ExpectExec("UPDATE order_inventory_actions").WithArgs("ord_1", "cancel").WillReturnResult(sqlmock.NewResult(0, 1))
+		if attempt == 2 {
+			mock.ExpectExec("DELETE FROM order_inventory_actions WHERE order_id=. AND action=.").WithArgs("ord_1", "cancel").WillReturnResult(sqlmock.NewResult(0, 1))
+		}
+		err := repo.deliverInventory(context.Background(), "ord_1")
+		if (attempt == 1 && !errors.Is(err, domain.ErrTemporarilyUnavailable)) || (attempt == 2 && err != nil) {
+			t.Fatalf("attempt %d: %v", attempt, err)
+		}
+	}
+	assertMockExpectations(t, mock)
 }

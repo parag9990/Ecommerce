@@ -76,6 +76,7 @@ func main() {
 	}
 
 	var webhookUsecase httptransport.WebhookUsecase
+	var delivery *events.OrderDelivery
 	var refundUsecase httptransport.RefundUsecase
 	var retryUsecase httptransport.RetryPaymentUsecase
 	if len(providerRegistry.Names()) > 0 {
@@ -84,7 +85,8 @@ func main() {
 			logger.Error("payment.event_publisher.init_failed", slog.String("error", err.Error()))
 			os.Exit(1)
 		}
-		webhookUsecase, err = usecase.NewHandleWebhookUsecase(paymentRepository, providerRegistry, eventPublisher, logger)
+		delivery = &events.OrderDelivery{DB: db, Publisher: eventPublisher, Logger: logger}
+		webhookUsecase, err = usecase.NewHandleWebhookUsecase(paymentRepository, providerRegistry, delivery, logger)
 		if err != nil {
 			logger.Error("payment.webhook_usecase.init_failed", slog.String("error", err.Error()))
 			os.Exit(1)
@@ -143,6 +145,9 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	if delivery != nil {
+		go delivery.Run(ctx, usecase.PaymentEventsTopic)
+	}
 
 	go func() {
 		logger.Info("payment.http.started", slog.String("addr", cfg.HTTP.Address))

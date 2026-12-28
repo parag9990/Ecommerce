@@ -451,6 +451,7 @@ services:
     <<: *app-defaults
     env_file: [backend/services/order-service/.env.example]
     environment:
+      ORDER_CMS_URL: http://cms-service:8087
       ORDER_MYSQL_DSN: "ecommerce_app:local_app_password@tcp(mysql:3306)/order_db?parseTime=true&multiStatements=true"
     ports: ["8090:8090", "9094:9094"]
     depends_on:

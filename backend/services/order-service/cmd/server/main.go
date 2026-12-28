@@ -80,6 +80,8 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	orders.SetCouponClient(usecase.CMSCoupons{})
+	orders.SetInventoryActions(productClient)
 	idempotency, err := repository.NewMySQLIdempotencyRepository(db)
 	if err != nil {
 		return err
@@ -109,6 +111,8 @@ func run(logger *slog.Logger) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	go orders.RunCouponReleases(ctx)
+	go orders.RunInventoryActions(ctx)
 	if cfg.Events.Enabled {
 		outbox, repoErr := repository.NewMySQLOutboxRepository(db)
 		if repoErr != nil {

@@ -106,6 +106,7 @@ func TestReleaseAndCommitInventoryAreIdempotent(t *testing.T) {
 	if variant.StockQuantity != 3 || variant.ReservedQuantity != 0 {
 		t.Fatalf("variant after commit = %+v, want stock 3 reserved 0", variant)
 	}
+	assertServiceError(t, service.ReleaseInventory(context.Background(), InventoryReservationActionRequest{ReservationID: committed.ReservationID, CancelledOrderID: "different_order"}), ErrorCodeReservationNotActive)
 	assertServiceError(t, service.ReleaseInventory(context.Background(), InventoryReservationActionRequest{ReservationID: committed.ReservationID}), ErrorCodeReservationAlreadyCommitted)
 }
 

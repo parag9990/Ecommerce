@@ -247,7 +247,7 @@ func normalizeCreateOrderCommand(command CreateOrderCommand) CreateOrderCommand 
 }
 
 func isConfirmedTerminalBeforeOrder(err error) bool {
-	return errors.Is(err, domain.ErrCartNotFound) ||
+	return errors.Is(err, domain.ErrCouponUnavailable) || errors.Is(err, domain.ErrCartNotFound) ||
 		errors.Is(err, domain.ErrCartForbidden) ||
 		errors.Is(err, domain.ErrCartEmpty) ||
 		errors.Is(err, domain.ErrInvalidCartItem) ||

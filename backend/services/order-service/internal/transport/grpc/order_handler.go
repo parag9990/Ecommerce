@@ -3,6 +3,8 @@ package ordergrpc
 import (
 	"context"
 
+	"google.golang.org/grpc/metadata"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/authctx"
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/usecase"
@@ -22,11 +24,15 @@ func (s *Server) CreateOrder(ctx context.Context, request *orderv1.CreateOrderRe
 	if err := validateCreateOrderRequest(request); err != nil {
 		return nil, toStatusError(err)
 	}
+	var coupon string
+	if values := metadata.ValueFromIncomingContext(ctx, "checkout-coupon-bin"); len(values) > 0 {
+		coupon = values[len(values)-1]
+	}
 	result, err := s.createOrder.Execute(ctx, usecase.CreateOrderCommand{
-		UserID:         actor.UserID,
-		SessionID:      actor.SessionID,
-		TraceID:        actor.RequestID,
-		CartID:         request.GetCartId(),
+		UserID:    actor.UserID,
+		SessionID: actor.SessionID,
+		TraceID:   actor.RequestID,
+		CartID:    request.GetCartId(), CouponCode: coupon,
 		IdempotencyKey: request.GetIdempotencyKey(),
 		ShippingAddress: domain.AddressSnapshot{
 			RecipientName: request.GetShippingAddress().GetRecipientName(),
