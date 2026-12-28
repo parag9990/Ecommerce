@@ -114,7 +114,11 @@ func (p *SessionProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusBadGateway, strings.ToUpper(p.service)+"_UPSTREAM_UNAVAILABLE", "Downstream service is temporarily unavailable")
 		return
 	}
-	defer response.Body.Close()
+	defer func() {
+		if err := response.Body.Close(); err != nil {
+			p.logger.WarnContext(r.Context(), "proxy_response_close_failed")
+		}
+	}()
 	removeHopByHopHeaders(response.Header)
 	removeCORSHeaders(response.Header)
 	for key, values := range response.Header {

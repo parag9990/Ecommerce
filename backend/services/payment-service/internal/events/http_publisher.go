@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/payment-service/internal/domain"
 )
 
@@ -41,7 +43,8 @@ func (c HTTPPublisherConfig) Validate() error {
 	if err != nil || endpoint.Scheme == "" || endpoint.Host == "" {
 		return errors.New("PAYMENT_EVENTS_ENDPOINT must be a valid URL")
 	}
-	if endpoint.Scheme != "https" && !(endpoint.Scheme == "http" && (isLoopbackHost(endpoint.Hostname()) || (c.AllowLocalOrderHTTP && c.Endpoint == "http://order-service:8090/internal/v1/payment-events"))) {
+	localHTTP := endpoint.Scheme == "http" && (isLoopbackHost(endpoint.Hostname()) || (c.AllowLocalOrderHTTP && c.Endpoint == "http://order-service:8090/internal/v1/payment-events"))
+	if endpoint.Scheme != "https" && !localHTTP {
 		return errors.New("PAYMENT_EVENTS_ENDPOINT must use HTTPS outside local testing")
 	}
 	if c.Timeout <= 0 {
@@ -101,7 +104,7 @@ func (p *HTTPPublisher) publishJSON(ctx context.Context, idempotencyKey string, 
 	if err != nil {
 		return fmt.Errorf("publish payment event: %w", err)
 	}
-	defer res.Body.Close()
+	defer func() { cleanup.Report(res.Body.Close()) }()
 	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
 	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusMultipleChoices {
 		return fmt.Errorf("publish payment event: endpoint returned status %d", res.StatusCode)

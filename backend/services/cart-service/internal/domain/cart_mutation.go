@@ -327,7 +327,7 @@ func validateSnapshot(snapshot ProductVariantSnapshot) error {
 		}
 	}
 	if err := snapshot.UnitPrice.Validate(); err != nil {
-		return fmt.Errorf("%w: %v", ErrProductPriceInvalid, err)
+		return fmt.Errorf("%w: %w", ErrProductPriceInvalid, err)
 	}
 	if snapshot.StockQuantity < 0 {
 		return fmt.Errorf("%w: stock cannot be negative", ErrVariantNotSellable)

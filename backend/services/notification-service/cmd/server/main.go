@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	notificationv1 "github.com/example/ecommerce-platform/backend/services/notification-service/api/notification/v1"
 	"github.com/example/ecommerce-platform/backend/services/notification-service/internal/analytics"
 	"github.com/example/ecommerce-platform/backend/services/notification-service/internal/config"
@@ -156,7 +158,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("listen for notification gRPC: %w", err)
 	}
-	defer listener.Close()
+	defer cleanup.Close(listener)
 
 	readinessCheck := func(checkCtx context.Context) error {
 		if err := mongoClient.Ping(checkCtx, readpref.Primary()); err != nil {
@@ -175,7 +177,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		return err
 	}
 	if internalListener != nil {
-		defer internalListener.Close()
+		defer cleanup.Close(internalListener)
 	}
 
 	server := grpc.NewServer()

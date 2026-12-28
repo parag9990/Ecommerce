@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/superadmin-service/internal/domain"
 	"ecommerce/superadmin-service/internal/logging"
 )
@@ -113,7 +115,7 @@ func TestHTTPSessionServiceClientReplacesSpoofedHeaders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response.Body.Close()
+	cleanup.Report(response.Body.Close())
 }
 
 func assertAdminRequest(t *testing.T, r *http.Request) {

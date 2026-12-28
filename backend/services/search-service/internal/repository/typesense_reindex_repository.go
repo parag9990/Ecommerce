@@ -33,13 +33,13 @@ func (r *TypesenseReindexRepository) EnsureCollection(ctx context.Context, colle
 	if _, err := r.client.Collection(collection.Name).Retrieve(ctx); err == nil {
 		return nil
 	} else if !isTypesenseStatus(err, http.StatusNotFound) {
-		return fmt.Errorf("%w: retrieve collection %q: %v", domain.ErrSchemaUnavailable, collection.Name, err)
+		return fmt.Errorf("%w: retrieve collection %q: %w", domain.ErrSchemaUnavailable, collection.Name, err)
 	}
 	if _, err := r.client.Collections().Create(ctx, toTypesenseCollectionSchema(collection)); err != nil {
 		if isTypesenseStatus(err, http.StatusConflict) {
 			return nil
 		}
-		return fmt.Errorf("%w: create collection %q: %v", domain.ErrSchemaUnavailable, collection.Name, err)
+		return fmt.Errorf("%w: create collection %q: %w", domain.ErrSchemaUnavailable, collection.Name, err)
 	}
 	return nil
 }
@@ -66,7 +66,7 @@ func (r *TypesenseReindexRepository) ImportProducts(ctx context.Context, collect
 		BatchSize: intPtr(len(importDocs)),
 	})
 	if err != nil {
-		return fmt.Errorf("%w: import products into %q: %v", domain.ErrProductIndexUnavailable, collection, err)
+		return fmt.Errorf("%w: import products into %q: %w", domain.ErrProductIndexUnavailable, collection, err)
 	}
 	failures := make([]string, 0)
 	for i, response := range responses {
@@ -92,7 +92,7 @@ func (r *TypesenseReindexRepository) CountDocuments(ctx context.Context, collect
 	}
 	resp, err := r.client.Collection(collection).Retrieve(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("%w: count documents in %q: %v", domain.ErrSearchCollectionUnavailable, collection, err)
+		return 0, fmt.Errorf("%w: count documents in %q: %w", domain.ErrSearchCollectionUnavailable, collection, err)
 	}
 	if resp.NumDocuments == nil {
 		return 0, nil
@@ -112,7 +112,7 @@ func (r *TypesenseReindexRepository) SmokeSearch(ctx context.Context, collection
 		PerPage:       intPtr(1),
 	})
 	if err != nil {
-		return fmt.Errorf("%w: smoke search %q: %v", domain.ErrSearchBackendUnavailable, collection, err)
+		return fmt.Errorf("%w: smoke search %q: %w", domain.ErrSearchBackendUnavailable, collection, err)
 	}
 	if result == nil || result.Found == nil || *result.Found <= 0 {
 		return fmt.Errorf("%w: smoke search returned no products", domain.ErrReindexValidationFailed)
@@ -132,7 +132,7 @@ func (r *TypesenseReindexRepository) CopySynonyms(ctx context.Context, sourceCol
 
 	items, err := r.client.Collection(sourceCollection).Synonyms().Retrieve(ctx)
 	if err != nil {
-		return fmt.Errorf("%w: list synonyms from %q: %v", domain.ErrSearchBackendUnavailable, sourceCollection, err)
+		return fmt.Errorf("%w: list synonyms from %q: %w", domain.ErrSearchBackendUnavailable, sourceCollection, err)
 	}
 	for _, item := range items {
 		if item == nil || item.Id == nil || strings.TrimSpace(*item.Id) == "" {
@@ -143,7 +143,7 @@ func (r *TypesenseReindexRepository) CopySynonyms(ctx context.Context, sourceCol
 			Synonyms: append([]string(nil), item.Synonyms...),
 		}
 		if _, err := r.client.Collection(targetCollection).Synonyms().Upsert(ctx, strings.TrimSpace(*item.Id), payload); err != nil {
-			return fmt.Errorf("%w: copy synonym %q to %q: %v", domain.ErrSearchBackendUnavailable, strings.TrimSpace(*item.Id), targetCollection, err)
+			return fmt.Errorf("%w: copy synonym %q to %q: %w", domain.ErrSearchBackendUnavailable, strings.TrimSpace(*item.Id), targetCollection, err)
 		}
 	}
 	return nil
@@ -157,16 +157,16 @@ func (r *TypesenseReindexRepository) SwapAlias(ctx context.Context, alias string
 	}
 	if _, err := r.client.Aliases().Upsert(ctx, alias, &api.CollectionAliasSchema{CollectionName: collection}); err != nil {
 		if !isCollectionNameConflict(err) {
-			return fmt.Errorf("%w: swap alias %q to %q: %v", domain.ErrSearchCollectionUnavailable, alias, collection, err)
+			return fmt.Errorf("%w: swap alias %q to %q: %w", domain.ErrSearchCollectionUnavailable, alias, collection, err)
 		}
 		if _, retrieveErr := r.client.Collection(alias).Retrieve(ctx); retrieveErr != nil {
-			return fmt.Errorf("%w: verify legacy collection %q: %v", domain.ErrSearchCollectionUnavailable, alias, retrieveErr)
+			return fmt.Errorf("%w: verify legacy collection %q: %w", domain.ErrSearchCollectionUnavailable, alias, retrieveErr)
 		}
 		if _, deleteErr := r.client.Collection(alias).Delete(ctx); deleteErr != nil {
-			return fmt.Errorf("%w: remove legacy collection %q: %v", domain.ErrSearchCollectionUnavailable, alias, deleteErr)
+			return fmt.Errorf("%w: remove legacy collection %q: %w", domain.ErrSearchCollectionUnavailable, alias, deleteErr)
 		}
 		if _, retryErr := r.client.Aliases().Upsert(ctx, alias, &api.CollectionAliasSchema{CollectionName: collection}); retryErr != nil {
-			return fmt.Errorf("%w: create alias %q after legacy migration: %v", domain.ErrSearchCollectionUnavailable, alias, retryErr)
+			return fmt.Errorf("%w: create alias %q after legacy migration: %w", domain.ErrSearchCollectionUnavailable, alias, retryErr)
 		}
 	}
 	return nil
@@ -185,10 +185,10 @@ func (r *TypesenseReindexRepository) ResolveAlias(ctx context.Context, alias str
 			} else if isTypesenseStatus(collectionErr, http.StatusNotFound) {
 				return "", nil
 			} else {
-				return "", fmt.Errorf("%w: resolve legacy collection %q: %v", domain.ErrSearchCollectionUnavailable, alias, collectionErr)
+				return "", fmt.Errorf("%w: resolve legacy collection %q: %w", domain.ErrSearchCollectionUnavailable, alias, collectionErr)
 			}
 		}
-		return "", fmt.Errorf("%w: resolve alias %q: %v", domain.ErrSearchCollectionUnavailable, alias, err)
+		return "", fmt.Errorf("%w: resolve alias %q: %w", domain.ErrSearchCollectionUnavailable, alias, err)
 	}
 	if resolved == nil {
 		return "", nil
@@ -216,7 +216,7 @@ func (r *TypesenseReindexRepository) CleanupOldCollections(ctx context.Context, 
 
 	collections, err := r.client.Collections().Retrieve(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%w: list collections for cleanup: %v", domain.ErrSearchCollectionUnavailable, err)
+		return nil, fmt.Errorf("%w: list collections for cleanup: %w", domain.ErrSearchCollectionUnavailable, err)
 	}
 
 	cutoff := now.UTC().Add(-retention)
@@ -234,7 +234,7 @@ func (r *TypesenseReindexRepository) CleanupOldCollections(ctx context.Context, 
 			continue
 		}
 		if _, err := r.client.Collection(name).Delete(ctx); err != nil {
-			return deleted, fmt.Errorf("%w: delete old collection %q: %v", domain.ErrSearchCollectionUnavailable, name, err)
+			return deleted, fmt.Errorf("%w: delete old collection %q: %w", domain.ErrSearchCollectionUnavailable, name, err)
 		}
 		deleted = append(deleted, name)
 	}

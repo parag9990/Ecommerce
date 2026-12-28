@@ -7,6 +7,8 @@ import (
 	"sort"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/recommendation-service/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -41,14 +43,14 @@ func (r *MongoFeatureRepository) ListPendingFeatureBatches(ctx context.Context, 
 	}
 	cursor, err := r.userInteractions.Aggregate(ctx, pipeline)
 	if err != nil {
-		return nil, fmt.Errorf("%w: list pending feature batches: %v", domain.ErrRecommendationStorage, err)
+		return nil, fmt.Errorf("%w: list pending feature batches: %w", domain.ErrRecommendationStorage, err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 	var results []struct {
 		Interactions []domain.UserInteraction `bson:"interactions"`
 	}
 	if err := cursor.All(ctx, &results); err != nil {
-		return nil, fmt.Errorf("%w: decode pending feature batches: %v", domain.ErrRecommendationStorage, err)
+		return nil, fmt.Errorf("%w: decode pending feature batches: %w", domain.ErrRecommendationStorage, err)
 	}
 	batches := make([][]domain.UserInteraction, 0, len(results))
 	for _, result := range results {
@@ -70,7 +72,7 @@ func (r *MongoFeatureRepository) ApplyFeatureBatch(ctx context.Context, batch do
 	stats := domain.FeatureJobStats{EventsRead: len(batch.Interactions)}
 	session, err := r.db.Client().StartSession()
 	if err != nil {
-		return domain.FeatureBuildResult{}, fmt.Errorf("%w: start feature transaction: %v", domain.ErrRecommendationStorage, err)
+		return domain.FeatureBuildResult{}, fmt.Errorf("%w: start feature transaction: %w", domain.ErrRecommendationStorage, err)
 	}
 	defer session.EndSession(ctx)
 
@@ -139,7 +141,7 @@ func (r *MongoFeatureRepository) ApplyFeatureBatch(ctx context.Context, batch do
 			},
 			Stats: domain.FeatureJobStats{EventsRead: len(batch.Interactions)},
 		}, err)
-		return domain.FeatureBuildResult{}, fmt.Errorf("%w: update derived feature collections: %v", domain.ErrRecommendationStorage, err)
+		return domain.FeatureBuildResult{}, fmt.Errorf("%w: update derived feature collections: %w", domain.ErrRecommendationStorage, err)
 	}
 	return domain.FeatureBuildResult{Applied: len(batch.Interactions), Stats: stats}, nil
 }
@@ -355,15 +357,16 @@ func userProductIncrements(interaction domain.UserInteraction) bson.D {
 	inc := bson.D{{Key: "weighted_score_input", Value: interaction.WeightedFeatureScore()}}
 	for _, value := range productLifetimeIncrements(interaction) {
 		key := value.Key[len("counters."):]
-		if key == "views_all" {
+		switch key {
+		case "views_all":
 			key = "views"
-		} else if key == "cart_adds_all" {
+		case "cart_adds_all":
 			key = "cart_adds"
-		} else if key == "wishlist_adds_all" {
+		case "wishlist_adds_all":
 			key = "wishlist_adds"
-		} else if key == "wishlist_removes_all" {
+		case "wishlist_removes_all":
 			key = "wishlist_removes"
-		} else if key == "purchases_all" {
+		case "purchases_all":
 			key = "purchases"
 		}
 		inc = append(inc, bson.E{Key: "counters." + key, Value: value.Value})

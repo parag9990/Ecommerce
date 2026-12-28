@@ -13,6 +13,7 @@ import (
 	gatewayauth "ecommerce/api-gateway/internal/auth"
 	"ecommerce/api-gateway/internal/domain"
 	"ecommerce/api-gateway/internal/ratelimit"
+
 	"github.com/golang-jwt/jwt/v5"
 )
 

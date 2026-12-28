@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"product-service/internal/app"
 	"product-service/internal/config"
 	eventing "product-service/internal/events"
@@ -56,7 +58,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defer mongoClient.Disconnect(context.Background())
+	defer cleanup.WithContext(mongoClient.Disconnect, context.Background())
 
 	products, err := repository.NewMongoProductRepository(database, logger)
 	if err != nil {
@@ -73,14 +75,14 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		defer kafkaPublisher.Close()
+		defer cleanup.Close(kafkaPublisher)
 		eventPublisher = kafkaPublisher
 		if strings.EqualFold(cfg.Events.Broker, "both") {
 			rabbit, err := eventing.NewRabbitMQPublisher(cfg.Events.RabbitMQURL, logger)
 			if err != nil {
 				return err
 			}
-			defer rabbit.Close()
+			defer cleanup.Close(rabbit)
 			eventPublisher = eventing.BrokerPublishers{rabbit, kafkaPublisher}
 		}
 	}
@@ -106,7 +108,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("listen for product grpc on %s: %w", cfg.GRPCAddress, err)
 	}
-	defer grpcListener.Close()
+	defer cleanup.Close(grpcListener)
 	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(internalGRPCAuth(cfg.InternalServiceToken)))
 	productv1.RegisterProductServiceServer(grpcServer, grpcHandler)
 	healthServer := health.NewServer()

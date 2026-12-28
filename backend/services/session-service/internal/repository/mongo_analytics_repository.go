@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/session-service/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -38,7 +40,7 @@ func (r *MongoAnalyticsRepository) GetRetentionAggregates(ctx context.Context, f
 	if err != nil {
 		return nil, fmt.Errorf("find retention aggregates: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	var aggregates []domain.RetentionAggregate
 	if err := cursor.All(ctx, &aggregates); err != nil {
@@ -134,7 +136,7 @@ func (r *MongoAnalyticsRepository) GetFunnelAggregate(ctx context.Context, filte
 	if err != nil {
 		return nil, fmt.Errorf("find funnel aggregate: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	merged := orderedFunnelSteps(normalized.Steps)
 	found := false
@@ -224,7 +226,7 @@ func (r *MongoAnalyticsRepository) BuildFunnelFromRawEvents(ctx context.Context,
 	if err != nil {
 		return nil, fmt.Errorf("aggregate raw funnel events: %w", err)
 	}
-	defer cursor.Close(ctx)
+	defer cleanup.WithContext(cursor.Close, ctx)
 
 	merged := orderedFunnelSteps(normalized.Steps)
 	for cursor.Next(ctx) {

@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
 )
 
 const DefaultMaxReportBytes int64 = 64 << 20
@@ -48,7 +50,7 @@ func (s *CSVFileSource) Fetch(ctx context.Context, provider string, reportDate t
 	if err != nil {
 		return Report{}, fmt.Errorf("open settlement report: %w", err)
 	}
-	defer file.Close()
+	defer cleanup.Close(file)
 
 	limited := &io.LimitedReader{R: file, N: s.maxBytes + 1}
 	report, err := ParseCSV(ctx, limited, provider, reportDate)

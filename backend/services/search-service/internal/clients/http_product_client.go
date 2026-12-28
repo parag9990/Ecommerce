@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/search-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/search-service/internal/requestctx"
 )
@@ -79,12 +81,12 @@ func (c *HTTPProductClient) BatchGetProducts(ctx context.Context, ids []string) 
 
 	body, err := json.Marshal(batchGetProductsRequest{IDs: ids})
 	if err != nil {
-		return nil, fmt.Errorf("%w: encode request: %v", domain.ErrProductHydrationUnavailable, err)
+		return nil, fmt.Errorf("%w: encode request: %w", domain.ErrProductHydrationUnavailable, err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint(c.batchGetPath), bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("%w: build request: %v", domain.ErrProductHydrationUnavailable, err)
+		return nil, fmt.Errorf("%w: build request: %w", domain.ErrProductHydrationUnavailable, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -97,9 +99,9 @@ func (c *HTTPProductClient) BatchGetProducts(ctx context.Context, ids []string) 
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%w: call product service: %v", domain.ErrProductHydrationUnavailable, err)
+		return nil, fmt.Errorf("%w: call product service: %w", domain.ErrProductHydrationUnavailable, err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return nil, fmt.Errorf("%w: product service returned status %d", domain.ErrProductHydrationUnavailable, resp.StatusCode)
@@ -108,7 +110,7 @@ func (c *HTTPProductClient) BatchGetProducts(ctx context.Context, ids []string) 
 	var decoded productListResponse
 	decoder := json.NewDecoder(io.LimitReader(resp.Body, maxProductResponseBytes))
 	if err := decoder.Decode(&decoded); err != nil {
-		return nil, fmt.Errorf("%w: decode response: %v", domain.ErrProductHydrationUnavailable, err)
+		return nil, fmt.Errorf("%w: decode response: %w", domain.ErrProductHydrationUnavailable, err)
 	}
 
 	products := make([]domain.ProductSummary, 0, len(decoded.Products))
@@ -125,16 +127,16 @@ func (c *HTTPProductClient) BatchGetProducts(ctx context.Context, ids []string) 
 func (c *HTTPProductClient) CheckReady(ctx context.Context) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.endpoint(c.readyPath), nil)
 	if err != nil {
-		return fmt.Errorf("%w: build readiness request: %v", domain.ErrProductHydrationUnavailable, err)
+		return fmt.Errorf("%w: build readiness request: %w", domain.ErrProductHydrationUnavailable, err)
 	}
 	if c.serviceToken != "" {
 		req.Header.Set("X-Service-Token", c.serviceToken)
 	}
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("%w: product readiness: %v", domain.ErrProductHydrationUnavailable, err)
+		return fmt.Errorf("%w: product readiness: %w", domain.ErrProductHydrationUnavailable, err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return fmt.Errorf("%w: product readiness returned status %d", domain.ErrProductHydrationUnavailable, resp.StatusCode)
 	}

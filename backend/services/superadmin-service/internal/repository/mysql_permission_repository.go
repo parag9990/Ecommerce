@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/superadmin-service/internal/domain"
 )
 
@@ -66,7 +68,7 @@ func (r *MySQLPermissionRepository) ListPermissionsByRole(ctx context.Context, r
 	if err != nil {
 		return nil, fmt.Errorf("list role permissions: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	var permissions []domain.Permission
 	for rows.Next() {
@@ -97,7 +99,7 @@ func (r *MySQLPermissionRepository) ListPermissionDefinitions(ctx context.Contex
 	if err != nil {
 		return nil, fmt.Errorf("list permission definitions: %w", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	var definitions []domain.PermissionDefinition
 	for rows.Next() {

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/domain"
 )
 
@@ -71,7 +73,7 @@ func (r *MySQLOrderRepository) ListOrdersForAdmin(ctx context.Context, status, u
 	if err != nil {
 		return AdminOrderPage{}, databaseUnavailable("list admin orders", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	orders := make([]domain.Order, 0, limit)
 	for rows.Next() {
 		order, err := scanOrderHeader(rows)
@@ -94,7 +96,7 @@ func (r *MySQLOrderRepository) GetOrderStatusHistoryForAdmin(ctx context.Context
 	if err != nil {
 		return nil, databaseUnavailable("list order status history", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	history := make([]domain.OrderStatusHistoryEntry, 0)
 	for rows.Next() {
 		entry, err := scanStatusHistoryEntry(rows)

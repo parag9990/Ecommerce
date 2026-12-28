@@ -29,7 +29,11 @@ func TestNewWithDialerInitializesAllServiceClients(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new registry: %v", err)
 	}
-	defer registry.Close()
+	defer func() {
+		if err := registry.Close(); err != nil {
+			t.Errorf("registry.Close: %v", err)
+		}
+	}()
 
 	for _, service := range serviceOrder {
 		client, ok := registry.Client(service)

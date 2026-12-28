@@ -112,20 +112,20 @@ func (r AuditLogListRequest) Normalize() (AuditLogListRequest, error) {
 	if !r.From.IsZero() && !r.To.IsZero() && r.From.After(r.To) {
 		return AuditLogListRequest{}, NewValidationError("from must be before or equal to to")
 	}
-	if r.Pagination.Page < 1 {
-		r.Pagination.Page = 1
+	if r.Page < 1 {
+		r.Page = 1
 	}
-	if r.Pagination.PageSize < 1 {
-		r.Pagination.PageSize = DefaultAuditLogPageSize
+	if r.PageSize < 1 {
+		r.PageSize = DefaultAuditLogPageSize
 	}
-	if r.Pagination.PageSize > MaxAuditLogPageSize {
-		r.Pagination.PageSize = MaxAuditLogPageSize
+	if r.PageSize > MaxAuditLogPageSize {
+		r.PageSize = MaxAuditLogPageSize
 	}
-	r.Pagination.Cursor = strings.TrimSpace(r.Pagination.Cursor)
-	if len(r.Pagination.Cursor) > maxAuditCursorLength {
+	r.Cursor = strings.TrimSpace(r.Cursor)
+	if len(r.Cursor) > maxAuditCursorLength {
 		return AuditLogListRequest{}, NewValidationError(fmt.Sprintf("cursor must be at most %d characters", maxAuditCursorLength))
 	}
-	if _, err := ParseAuditLogCursor(r.Pagination.Cursor); err != nil {
+	if _, err := ParseAuditLogCursor(r.Cursor); err != nil {
 		return AuditLogListRequest{}, err
 	}
 	return r, nil

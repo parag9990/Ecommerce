@@ -35,7 +35,7 @@ func (l *RedisReindexLock) Acquire(ctx context.Context, jobID string, ttl time.D
 	}
 	acquired, err := l.redis.SetNX(ctx, l.key, jobID, ttl)
 	if err != nil {
-		return false, fmt.Errorf("%w: acquire redis lock: %v", domain.ErrSearchBackendUnavailable, err)
+		return false, fmt.Errorf("%w: acquire redis lock: %w", domain.ErrSearchBackendUnavailable, err)
 	}
 	return acquired, nil
 }
@@ -57,11 +57,11 @@ func (l *RedisReindexLock) Refresh(ctx context.Context, jobID string, ttl time.D
 		fmt.Sprintf("%d", secondsCeil(ttl)),
 	)
 	if err != nil {
-		return false, fmt.Errorf("%w: refresh redis lock: %v", domain.ErrSearchBackendUnavailable, err)
+		return false, fmt.Errorf("%w: refresh redis lock: %w", domain.ErrSearchBackendUnavailable, err)
 	}
 	count, err := value.intValue()
 	if err != nil {
-		return false, fmt.Errorf("%w: parse redis lock refresh response: %v", domain.ErrSearchBackendUnavailable, err)
+		return false, fmt.Errorf("%w: parse redis lock refresh response: %w", domain.ErrSearchBackendUnavailable, err)
 	}
 	return count == 1, nil
 }
@@ -78,7 +78,7 @@ func (l *RedisReindexLock) Release(ctx context.Context, jobID string) error {
 		l.key,
 		jobID,
 	); err != nil {
-		return fmt.Errorf("%w: release redis lock: %v", domain.ErrSearchBackendUnavailable, err)
+		return fmt.Errorf("%w: release redis lock: %w", domain.ErrSearchBackendUnavailable, err)
 	}
 	return nil
 }

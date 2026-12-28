@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/order-service/internal/domain"
 )
 
@@ -286,7 +288,7 @@ func (r *MySQLOrderRepository) ListOrders(ctx context.Context, filter domain.Lis
 	if err != nil {
 		return domain.OrderPage{}, databaseUnavailable("list orders", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 
 	orders := make([]domain.Order, 0, filter.PageSize+1)
 	for rows.Next() {
@@ -399,7 +401,7 @@ func (r *MySQLOrderRepository) loadOrderItems(ctx context.Context, orders []doma
 	if err != nil {
 		return databaseUnavailable("list order items", err)
 	}
-	defer rows.Close()
+	defer cleanup.Close(rows)
 	for rows.Next() {
 		var (
 			item     domain.OrderItem

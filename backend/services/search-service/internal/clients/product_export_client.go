@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"github.com/example/ecommerce-platform/backend/services/search-service/internal/domain"
 	"github.com/example/ecommerce-platform/backend/services/search-service/internal/requestctx"
 )
@@ -78,7 +80,7 @@ func (c *HTTPProductExportClient) ListSearchableProducts(ctx context.Context, re
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
 	if err != nil {
-		return domain.ProductExportPage{}, fmt.Errorf("%w: build request: %v", domain.ErrProductCatalogExportUnavailable, err)
+		return domain.ProductExportPage{}, fmt.Errorf("%w: build request: %w", domain.ErrProductCatalogExportUnavailable, err)
 	}
 	httpReq.Header.Set("Accept", "application/json")
 	if c.serviceToken != "" {
@@ -90,9 +92,9 @@ func (c *HTTPProductExportClient) ListSearchableProducts(ctx context.Context, re
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
-		return domain.ProductExportPage{}, fmt.Errorf("%w: call product service: %v", domain.ErrProductCatalogExportUnavailable, err)
+		return domain.ProductExportPage{}, fmt.Errorf("%w: call product service: %w", domain.ErrProductCatalogExportUnavailable, err)
 	}
-	defer resp.Body.Close()
+	defer func() { cleanup.Report(resp.Body.Close()) }()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return domain.ProductExportPage{}, fmt.Errorf("%w: product service returned status %d", domain.ErrProductCatalogExportUnavailable, resp.StatusCode)
@@ -101,7 +103,7 @@ func (c *HTTPProductExportClient) ListSearchableProducts(ctx context.Context, re
 	var decoded productSearchExportResponse
 	decoder := json.NewDecoder(io.LimitReader(resp.Body, maxProductExportResponseBytes))
 	if err := decoder.Decode(&decoded); err != nil {
-		return domain.ProductExportPage{}, fmt.Errorf("%w: decode response: %v", domain.ErrProductCatalogExportUnavailable, err)
+		return domain.ProductExportPage{}, fmt.Errorf("%w: decode response: %w", domain.ErrProductCatalogExportUnavailable, err)
 	}
 	return decoded.toDomain(), nil
 }

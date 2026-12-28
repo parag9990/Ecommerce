@@ -1,6 +1,7 @@
 package observability
 
 import (
+	"errors"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -598,7 +599,8 @@ func (m *ConsumerMetrics) RecordABAssignmentError(reason string) {
 
 func registerCounterVec(registerer prometheus.Registerer, collector *prometheus.CounterVec) (*prometheus.CounterVec, error) {
 	if err := registerer.Register(collector); err != nil {
-		if already, ok := err.(prometheus.AlreadyRegisteredError); ok {
+		var already prometheus.AlreadyRegisteredError
+		if errors.As(err, &already) {
 			if existing, ok := already.ExistingCollector.(*prometheus.CounterVec); ok {
 				return existing, nil
 			}
@@ -610,7 +612,8 @@ func registerCounterVec(registerer prometheus.Registerer, collector *prometheus.
 
 func registerHistogramVec(registerer prometheus.Registerer, collector *prometheus.HistogramVec) (*prometheus.HistogramVec, error) {
 	if err := registerer.Register(collector); err != nil {
-		if already, ok := err.(prometheus.AlreadyRegisteredError); ok {
+		var already prometheus.AlreadyRegisteredError
+		if errors.As(err, &already) {
 			if existing, ok := already.ExistingCollector.(*prometheus.HistogramVec); ok {
 				return existing, nil
 			}
@@ -622,7 +625,8 @@ func registerHistogramVec(registerer prometheus.Registerer, collector *prometheu
 
 func registerGaugeVec(registerer prometheus.Registerer, collector *prometheus.GaugeVec) (*prometheus.GaugeVec, error) {
 	if err := registerer.Register(collector); err != nil {
-		if already, ok := err.(prometheus.AlreadyRegisteredError); ok {
+		var already prometheus.AlreadyRegisteredError
+		if errors.As(err, &already) {
 			if existing, ok := already.ExistingCollector.(*prometheus.GaugeVec); ok {
 				return existing, nil
 			}
@@ -634,7 +638,8 @@ func registerGaugeVec(registerer prometheus.Registerer, collector *prometheus.Ga
 
 func registerCounter(registerer prometheus.Registerer, collector prometheus.Counter) (prometheus.Counter, error) {
 	if err := registerer.Register(collector); err != nil {
-		if already, ok := err.(prometheus.AlreadyRegisteredError); ok {
+		var already prometheus.AlreadyRegisteredError
+		if errors.As(err, &already) {
 			if existing, ok := already.ExistingCollector.(prometheus.Counter); ok {
 				return existing, nil
 			}
@@ -646,7 +651,8 @@ func registerCounter(registerer prometheus.Registerer, collector prometheus.Coun
 
 func registerGauge(registerer prometheus.Registerer, collector prometheus.Gauge) (prometheus.Gauge, error) {
 	if err := registerer.Register(collector); err != nil {
-		if already, ok := err.(prometheus.AlreadyRegisteredError); ok {
+		var already prometheus.AlreadyRegisteredError
+		if errors.As(err, &already) {
 			if existing, ok := already.ExistingCollector.(prometheus.Gauge); ok {
 				return existing, nil
 			}
@@ -658,7 +664,8 @@ func registerGauge(registerer prometheus.Registerer, collector prometheus.Gauge)
 
 func registerHistogram(registerer prometheus.Registerer, collector prometheus.Histogram) (prometheus.Histogram, error) {
 	if err := registerer.Register(collector); err != nil {
-		if already, ok := err.(prometheus.AlreadyRegisteredError); ok {
+		var already prometheus.AlreadyRegisteredError
+		if errors.As(err, &already) {
 			if existing, ok := already.ExistingCollector.(prometheus.Histogram); ok {
 				return existing, nil
 			}

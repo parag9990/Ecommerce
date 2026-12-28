@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
+
 	"ecommerce/backend/services/wishlist-service/internal/domain"
 	"ecommerce/backend/services/wishlist-service/internal/usecase"
 )
@@ -87,15 +89,15 @@ func (v *HTTPProductValidator) ValidateWishlistProduct(ctx context.Context, prod
 	requestURL := v.baseURL + "/api/v1/products/" + neturl.PathEscape(productID)
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
 	if err != nil {
-		return usecase.ProductSnapshot{}, fmt.Errorf("%w: build product request: %v", usecase.ErrProductServiceUnavailable, err)
+		return usecase.ProductSnapshot{}, fmt.Errorf("%w: build product request: %w", usecase.ErrProductServiceUnavailable, err)
 	}
 	request.Header.Set("Accept", "application/json")
 
 	response, err := v.httpClient.Do(request)
 	if err != nil {
-		return usecase.ProductSnapshot{}, fmt.Errorf("%w: %v", usecase.ErrProductServiceUnavailable, err)
+		return usecase.ProductSnapshot{}, fmt.Errorf("%w: %w", usecase.ErrProductServiceUnavailable, err)
 	}
-	defer response.Body.Close()
+	defer func() { cleanup.Report(response.Body.Close()) }()
 
 	switch {
 	case response.StatusCode == http.StatusNotFound:
@@ -106,7 +108,7 @@ func (v *HTTPProductValidator) ValidateWishlistProduct(ctx context.Context, prod
 
 	product, err := decodeProductResponse(response.Body)
 	if err != nil {
-		return usecase.ProductSnapshot{}, fmt.Errorf("%w: decode product response: %v", usecase.ErrProductServiceUnavailable, err)
+		return usecase.ProductSnapshot{}, fmt.Errorf("%w: decode product response: %w", usecase.ErrProductServiceUnavailable, err)
 	}
 	return product.toSnapshot(productID, variantID)
 }
@@ -177,7 +179,7 @@ func (p productResponse) toSnapshot(requestedProductID, requestedVariantID strin
 	}
 
 	price := moneyOrNil(p.Price)
-	availability := domain.AvailabilityUnknown
+	var availability domain.Availability
 	var snapshotVariantID string
 	if foundVariant {
 		snapshotVariantID = firstNonEmpty(variant.VariantID, variant.ID, variant.MongoID, requestedVariantID)
