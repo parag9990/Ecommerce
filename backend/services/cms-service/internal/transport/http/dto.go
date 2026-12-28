@@ -149,6 +149,7 @@ type couponRuleValueRequest struct {
 }
 
 type couponValidationRequest struct {
+	RequestedAt    *time.Time          `json:"requested_at,omitempty"` // Cart metadata only. Eligibility uses the CMS clock.
 	CouponCode     string              `json:"coupon_code"`
 	Code           string              `json:"code,omitempty"`
 	CampaignID     string              `json:"campaign_id,omitempty"`

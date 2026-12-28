@@ -168,12 +168,22 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var factor *usecase.VerifyOTPOutput
+	if req.ChallengeID != "" || req.OTP != "" {
+		verified, err := h.otpUsecase.VerifyOTPForPurpose(r.Context(), usecase.VerifyOTPInput{ChallengeID: req.ChallengeID, OTP: req.OTP, VerificationSource: verificationSource(r)}, domain.OTPPurposeLogin)
+		if err != nil {
+			h.writeUsecaseError(w, r, err)
+			return
+		}
+		factor = &verified
+	}
 	session, err := h.authUsecase.Login(r.Context(), usecase.LoginInput{
-		Identifier: req.Identifier,
-		Password:   req.Password,
-		TraceID:    traceID(r),
-		Device:     sessionDeviceInput(r, req.Device),
-		Network:    sessionNetworkInput(r),
+		VerifiedFactor: factor,
+		Identifier:     req.Identifier,
+		Password:       req.Password,
+		TraceID:        traceID(r),
+		Device:         sessionDeviceInput(r, req.Device),
+		Network:        sessionNetworkInput(r),
 	})
 	if err != nil {
 		h.writeUsecaseError(w, r, err)
@@ -502,7 +512,12 @@ func (h *Handler) handleLogout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var accessToken string
+	if parts := strings.Fields(r.Header.Get("Authorization")); len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") {
+		accessToken = parts[1]
+	}
 	if err := h.tokenUsecase.Logout(r.Context(), usecase.LogoutInput{
+		AccessToken:  accessToken,
 		RefreshToken: req.RefreshToken,
 		AllDevices:   req.AllDevices,
 		Reason:       "user_requested",

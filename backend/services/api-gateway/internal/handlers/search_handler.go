@@ -344,3 +344,10 @@ func (h *SearchHandler) writeGRPCError(w http.ResponseWriter, r *http.Request, e
 		writeAPIError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error")
 	}
 }
+
+// SetTimeout configures the downstream budget before serving requests.
+func (h *SearchHandler) SetTimeout(timeout time.Duration) {
+	if timeout > 0 {
+		h.timeout = timeout
+	}
+}

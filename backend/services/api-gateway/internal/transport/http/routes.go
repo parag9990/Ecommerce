@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	gatewayauth "ecommerce/api-gateway/internal/auth"
 	"ecommerce/api-gateway/internal/authctx"
@@ -74,7 +75,11 @@ func NewRouterWithOptions(ctx context.Context, cfg config.Config, catalog usecas
 	mux.HandleFunc("GET /health/ready", handler.HealthReady)
 	var userHandler *handlers.UserHandler
 	if opts.UserClient != nil {
-		userHandler = handlers.NewUserHandler(opts.UserClient, logger)
+		var options []handlers.Option
+		if cfg.Environment == "local" {
+			options = append(options, handlers.WithTimeout(8*time.Second))
+		}
+		userHandler = handlers.NewUserHandler(opts.UserClient, logger, options...)
 	}
 	var sellerOrderHandler *SellerOrderHandler
 	if opts.OrderClient != nil {
@@ -85,10 +90,17 @@ func NewRouterWithOptions(ctx context.Context, cfg config.Config, catalog usecas
 	if opts.OrderClient != nil {
 		buyerOrderHandler = NewBuyerOrderHandler(opts.OrderClient, opts.UserClient, logger)
 		buyerOrderHandler.callerToken = cfg.OrderCallerToken
+		// Local checkout serially calls cart, product and payment services.
+		if cfg.Environment == "local" {
+			buyerOrderHandler.timeout = 20 * time.Second
+		}
 	}
 	var searchHandler *handlers.SearchHandler
 	if opts.SearchClient != nil {
 		searchHandler = handlers.NewSearchHandler(opts.SearchClient, logger)
+		if cfg.Environment == "local" {
+			searchHandler.SetTimeout(8 * time.Second)
+		}
 	}
 	var notificationHandler *handlers.NotificationHandler
 	if opts.NotificationClient != nil {

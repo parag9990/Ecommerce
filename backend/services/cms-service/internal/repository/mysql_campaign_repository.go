@@ -267,19 +267,19 @@ type sqlQuerier interface {
 
 func countCampaignRedemptions(ctx context.Context, q sqlQuerier, campaignID string) (int64, error) {
 	var count int64
-	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM coupon_redemptions WHERE campaign_id = ?`, strings.TrimSpace(campaignID)).Scan(&count)
+	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM coupon_redemptions WHERE restored_at IS NULL AND campaign_id = ?`, strings.TrimSpace(campaignID)).Scan(&count)
 	return count, err
 }
 
 func countCampaignUserRedemptions(ctx context.Context, q sqlQuerier, campaignID string, userID string) (int64, error) {
 	var count int64
-	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM coupon_redemptions WHERE campaign_id = ? AND user_id = ?`, strings.TrimSpace(campaignID), strings.TrimSpace(userID)).Scan(&count)
+	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM coupon_redemptions WHERE restored_at IS NULL AND campaign_id = ? AND user_id = ?`, strings.TrimSpace(campaignID), strings.TrimSpace(userID)).Scan(&count)
 	return count, err
 }
 
 func sumCampaignDiscounts(ctx context.Context, q sqlQuerier, campaignID string) (int64, error) {
 	var sum sql.NullInt64
-	err := q.QueryRowContext(ctx, `SELECT COALESCE(SUM(discount_amount), 0) FROM coupon_redemptions WHERE campaign_id = ?`, strings.TrimSpace(campaignID)).Scan(&sum)
+	err := q.QueryRowContext(ctx, `SELECT COALESCE(SUM(discount_amount), 0) FROM coupon_redemptions WHERE restored_at IS NULL AND campaign_id = ?`, strings.TrimSpace(campaignID)).Scan(&sum)
 	if err != nil {
 		return 0, err
 	}

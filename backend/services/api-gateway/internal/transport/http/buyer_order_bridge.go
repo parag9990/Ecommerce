@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"google.golang.org/grpc/metadata"
+
 	gatewayauth "ecommerce/api-gateway/internal/auth"
 	"ecommerce/api-gateway/internal/clients"
 	"ecommerce/api-gateway/internal/domain"
@@ -180,6 +182,7 @@ func (h *BuyerOrderHandler) CreateCheckout(w http.ResponseWriter, r *http.Reques
 	ctx, cancel := h.grpcContext(r)
 	defer cancel()
 	ctx = clients.WithOrderCallerToken(ctx, h.callerToken)
+	ctx = metadata.AppendToOutgoingContext(ctx, "checkout-coupon-bin", strings.ToUpper(strings.TrimSpace(body.CouponCode)))
 	response, err := h.orderClient.CreateOrder(ctx, &orderv1.CreateOrderRequest{
 		CartId: body.CartID,
 		ShippingAddress: &orderv1.AddressSnapshot{

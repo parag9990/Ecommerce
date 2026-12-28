@@ -16,6 +16,7 @@ import (
 )
 
 type AccessTokenInput struct {
+	MFA       bool
 	UserID    string
 	SessionID string
 	Roles     []string
@@ -101,6 +102,7 @@ func (i *Issuer) IssueAccessToken(input AccessTokenInput) (AccessTokenResult, er
 	now := i.now().UTC()
 	expiresAt := now.Add(i.ttl)
 	claims := AccessClaims{
+		MFA:       input.MFA,
 		Subject:   input.UserID,
 		SessionID: input.SessionID,
 		Roles:     uniqueNonBlank(input.Roles),

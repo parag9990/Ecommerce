@@ -27,6 +27,7 @@ type ProductModerationService interface {
 }
 
 type CouponService interface {
+	RestoreCoupon(context.Context, string, string) error
 	CreateCoupon(ctx context.Context, input usecase.CreateCouponInput) (domain.Coupon, error)
 	UpdateCoupon(ctx context.Context, input usecase.UpdateCouponInput) (domain.Coupon, error)
 	DisableCoupon(ctx context.Context, input usecase.DisableCouponInput) (domain.Coupon, error)
@@ -52,12 +53,14 @@ type AuditLogService interface {
 }
 
 type HandlerConfig struct {
+	Team               TeamReader
 	InternalAuthHeader string
 	InternalAuthToken  string
 	MaxBodyBytes       int64
 }
 
 type Handler struct {
+	team               TeamReader
 	authorizer         Authorizer
 	moderation         ProductModerationService
 	coupons            CouponService
@@ -96,6 +99,7 @@ func NewHandler(authorizer Authorizer, moderation ProductModerationService, coup
 		logger = slog.Default()
 	}
 	return &Handler{
+		team:               cfg.Team,
 		authorizer:         authorizer,
 		moderation:         moderation,
 		coupons:            coupons,
@@ -122,6 +126,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/internal/v1/cms/permissions/catalog", h.requireInternalAuth(http.HandlerFunc(h.handlePermissionCatalog)))
 	mux.Handle("GET /api/v1/seller/dashboard/summary", h.requireInternalAuth(http.HandlerFunc(h.handleGetSellerAnalytics)))
 	mux.Handle("GET /internal/v1/cms/seller/dashboard/summary", h.requireInternalAuth(http.HandlerFunc(h.handleGetSellerAnalytics)))
+	mux.Handle("GET /api/v1/seller/team", h.requireInternalAuth(http.HandlerFunc(h.handleTeam)))
 	mux.Handle("GET /api/v1/seller/audit-logs", h.requireInternalAuth(http.HandlerFunc(h.handleListAuditLogs)))
 	mux.Handle("GET /internal/v1/cms/seller/audit-logs", h.requireInternalAuth(http.HandlerFunc(h.handleListAuditLogs)))
 	mux.Handle("POST /internal/v1/cms/seller/products/{product_id}/submit-review", h.requireInternalAuth(http.HandlerFunc(h.handleSubmitProductReview)))
@@ -140,6 +145,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /internal/v1/cms/seller/coupons/{coupon_id}/disable", h.requireInternalAuth(http.HandlerFunc(h.handleDisableCoupon)))
 	mux.Handle("POST /internal/v1/cms/coupons/validate", h.requireInternalAuth(http.HandlerFunc(h.handleValidateCoupon)))
 	mux.Handle("POST /internal/v1/coupons/validate", h.requireInternalAuth(http.HandlerFunc(h.handleValidateCoupon)))
+	mux.Handle("POST /internal/v1/cms/coupons/restore", h.requireInternalAuth(http.HandlerFunc(h.handleCouponRestore)))
 	mux.Handle("POST /internal/v1/cms/coupons/redemptions", h.requireInternalAuth(http.HandlerFunc(h.handleRecordCouponRedemption)))
 	mux.Handle("GET /api/v1/seller/campaigns", h.requireInternalAuth(http.HandlerFunc(h.handleListCampaigns)))
 	mux.Handle("POST /api/v1/seller/campaigns", h.requireInternalAuth(http.HandlerFunc(h.handleCreateCampaign)))
@@ -1431,4 +1437,48 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+type TeamReader interface {
+	ListTeam(context.Context, string, string, int, int) ([]domain.TeamMember, int, error)
+}
+
+func (h *Handler) handleTeam(w http.ResponseWriter, r *http.Request) {
+	actor := actorFromRequest(r)
+	decision, err := h.authorizer.Authorize(r.Context(), usecase.AuthorizeInput{Actor: actor, ResourceSellerID: actor.SellerID, RequiredPermission: domain.PermissionStaffRead, ResourceType: "staff", RequestID: requestID(r)})
+	if err != nil || !decision.Allowed || actor.SellerID == "" {
+		writeAPIError(w, 403, "FORBIDDEN", "Team access denied")
+		return
+	}
+	page, size := intQuery(r, "page", 1), intQuery(r, "page_size", 20)
+	if page < 1 || page > 1000000 || size < 1 || size > 100 {
+		writeAPIError(w, 400, "INVALID_REQUEST", "Invalid pagination")
+		return
+	}
+	if h.team == nil {
+		writeAPIError(w, 503, "UNAVAILABLE", "Team storage unavailable")
+		return
+	}
+	members, total, err := h.team.ListTeam(r.Context(), actor.SellerID, r.URL.Query().Get("status"), size, (page-1)*size)
+	if err != nil {
+		writeAPIError(w, 500, "QUERY_FAILED", "Cannot load team")
+		return
+	}
+	writeJSON(w, 200, map[string]any{"members": members, "total": total, "page": page, "page_size": size})
+}
+
+func (h *Handler) handleCouponRestore(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		OrderID string `json:"order_id"`
+		UserID  string `json:"user_id"`
+	}
+	if err := decodeJSON(w, r, h.maxBodyBytes, &req); err != nil || strings.TrimSpace(req.OrderID) == "" || strings.TrimSpace(req.UserID) == "" || len(req.OrderID) > 64 || len(req.UserID) > 64 {
+		writeAPIError(w, http.StatusBadRequest, "INVALID_REQUEST", "order_id and user_id are required")
+		return
+	}
+	if err := h.coupons.RestoreCoupon(r.Context(), req.OrderID, req.UserID); err != nil {
+		h.writeCouponError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, successResponse{Success: true})
 }

@@ -275,13 +275,40 @@ func (s *OrderPaymentControlService) MarkOrderManualReview(ctx context.Context, 
 		return nil, domain.NewInternal(fmt.Sprintf("order service returned unknown order status %q", order.Status), nil)
 	}
 
+	if req.Decision == "resolve" || req.Decision == "escalate" {
+		tasks, err := s.reviewTasks.ListByResource(ctx, orderResourceType, orderID)
+		if err != nil {
+			return nil, err
+		}
+		for _, task := range tasks {
+			if task.TaskType != orderManualReviewTaskType || task.Status != domain.ReviewTaskStatusOpen {
+				continue
+			}
+			updater, ok := s.reviewTasks.(interface {
+				DecideOrderReview(context.Context, string, string, string, string, string) (*domain.ReviewTask, error)
+			})
+			if !ok {
+				return nil, domain.NewDownstreamUnavailable("order review update unavailable", nil)
+			}
+			updated, err := updater.DecideOrderReview(ctx, task.TaskID, actor.AdminID, req.Decision, normalized.Reason, req.InternalNote)
+			if err != nil {
+				return nil, err
+			}
+			err = s.recordAudit(ctx, domain.AuditRecord{ActorAdminID: actor.AdminID, Action: "order.manual_review." + req.Decision, ResourceType: orderResourceType, ResourceID: orderID, RequestID: actor.RequestID, SessionID: actor.SessionID, IPHash: actor.IPHash, Reason: normalized.Reason, Before: map[string]string{"status": string(task.Status)}, After: map[string]string{"task_id": task.TaskID, "status": string(updated.Status), "decision": req.Decision}})
+			return updated, err
+		}
+		if req.Decision == "resolve" {
+			return nil, domain.NewValidationError("no open review to resolve")
+		}
+	}
 	taskID, err := newReviewTaskID()
 	if err != nil {
 		return nil, err
 	}
 
 	metadata := map[string]any{
-		"category":             string(normalized.Category),
+		"category": string(normalized.Category),
+		"decision": req.Decision, "internal_note": req.InternalNote,
 		"current_order_status": string(order.Status),
 		"order_total":          order.TotalAmount,
 	}
@@ -370,6 +397,20 @@ func (s *OrderPaymentControlService) GetOrderForAdmin(ctx context.Context, order
 	view, err := s.GetOrderDisputeView(ctx, orderID)
 	if err != nil {
 		return domain.AdminOrderDetailResponse{}, err
+	}
+	for _, task := range view.ReviewTasks {
+		if task.TaskType != orderManualReviewTaskType {
+			continue
+		}
+		if view.Order.Metadata == nil {
+			view.Order.Metadata = map[string]any{}
+		}
+		if task.Status == domain.ReviewTaskStatusOpen {
+			view.Order.Metadata["review_status"] = "manual_review"
+		} else {
+			view.Order.Metadata["review_status"] = "resolved"
+		}
+		break
 	}
 	return domain.AdminOrderDetailResponse(view), nil
 }

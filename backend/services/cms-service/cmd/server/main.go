@@ -164,7 +164,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	teamRepo, err := repository.NewMySQLSellerStaffRepository(db)
+	if err != nil {
+		logger.Error("cms.team_repository.init_failed")
+		os.Exit(1)
+	}
 	handler, err := httptransport.NewHandler(authorizer, moderationUsecase, couponUsecase, campaignUsecase, auditLogUsecase, httptransport.HandlerConfig{
+		Team:               teamRepo,
 		InternalAuthHeader: cfg.Security.InternalAuthHeader,
 		InternalAuthToken:  cfg.Security.InternalAuthToken,
 		MaxBodyBytes:       cfg.HTTP.MaxBodyBytes,

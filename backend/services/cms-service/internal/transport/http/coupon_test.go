@@ -36,6 +36,7 @@ func TestValidateCouponLegacyRouteAcceptsCartPayload(t *testing.T) {
 
 	body := []byte(`{
 		"code":"save10",
+		"requested_at":"2026-12-21T12:00:00Z",
 		"guest_session_id":"guest_1",
 		"cart_id":"cart_1",
 		"subtotal":{"amount":1500,"currency":"INR"},
@@ -196,3 +197,4 @@ type noopAuditLogService struct{}
 func (noopAuditLogService) ListAuditLogs(context.Context, usecase.ListAuditLogsInput) (domain.AuditLogPage, error) {
 	return domain.AuditLogPage{}, nil
 }
+func (s *capturingCouponService) RestoreCoupon(context.Context, string, string) error { return nil }

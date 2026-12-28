@@ -15,6 +15,7 @@ type VerifyPasswordInput struct {
 }
 
 type VerifyPasswordOutput struct {
+	Email            string
 	AccountID        string
 	AccountStatus    domain.AccountStatus
 	EmailVerified    bool
@@ -93,9 +94,9 @@ func (u *PasswordUsecase) VerifyPassword(ctx context.Context, input VerifyPasswo
 	)
 
 	return VerifyPasswordOutput{
-		AccountID:        accountCredential.AccountID,
-		AccountStatus:    accountCredential.AccountStatus,
-		EmailVerified:    accountCredential.EmailVerified,
+		AccountID:     accountCredential.AccountID,
+		AccountStatus: accountCredential.AccountStatus,
+		Email:         accountCredential.Email, EmailVerified: accountCredential.EmailVerified,
 		PhoneVerified:    accountCredential.PhoneVerified,
 		PasswordRehashed: passwordRehashed,
 	}, nil

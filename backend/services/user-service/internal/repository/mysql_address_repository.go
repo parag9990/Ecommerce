@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/parag/ecommerce/backend/shared/platform/cleanup"
 
@@ -159,7 +160,7 @@ func (r *MySQLAddressRepository) UpdateAddress(ctx context.Context, address doma
 		address.PostalCode,
 		address.Country,
 		address.UpdatedBy,
-		address.UpdatedAt,
+		addressTime(address.UpdatedAt),
 		address.UserID,
 		address.AddressID,
 	)
@@ -202,7 +203,7 @@ func (r *MySQLAddressRepository) DeleteAddress(ctx context.Context, userID strin
 		  AND address_id = ?
 		  AND status = 'active'
 		  AND deleted_at IS NULL
-	`, audit.ActorID, audit.At, audit.ActorID, audit.At, userID, addressID)
+	`, audit.ActorID, addressTime(audit.At), audit.ActorID, addressTime(audit.At), userID, addressID)
 	if err != nil {
 		logRepositoryError(ctx, r.logger, "delete_address", err)
 		return fmt.Errorf("soft delete address: %w", err)
@@ -263,7 +264,7 @@ func (r *MySQLAddressRepository) setDefaultAddress(ctx context.Context, executor
 		WHERE user_id = ?
 		  AND status = 'active'
 		  AND deleted_at IS NULL
-	`, audit.ActorID, audit.At, userID); err != nil {
+	`, audit.ActorID, addressTime(audit.At), userID); err != nil {
 		logRepositoryError(ctx, r.logger, "clear_default_addresses", err)
 		return fmt.Errorf("clear default addresses: %w", err)
 	}
@@ -277,7 +278,7 @@ func (r *MySQLAddressRepository) setDefaultAddress(ctx context.Context, executor
 		  AND address_id = ?
 		  AND status = 'active'
 		  AND deleted_at IS NULL
-	`, audit.ActorID, audit.At, userID, addressID)
+	`, audit.ActorID, addressTime(audit.At), userID, addressID)
 	if err != nil {
 		logRepositoryError(ctx, r.logger, "set_default_address", err)
 		return fmt.Errorf("set default address: %w", err)
@@ -326,7 +327,7 @@ func (r *MySQLAddressRepository) insertDefaultAddress(ctx context.Context, execu
 		WHERE user_id = ?
 		  AND status = 'active'
 		  AND deleted_at IS NULL
-	`, address.UpdatedBy, address.UpdatedAt, address.UserID); err != nil {
+	`, address.UpdatedBy, addressTime(address.UpdatedAt), address.UserID); err != nil {
 		logRepositoryError(ctx, r.logger, "clear_default_addresses_for_create", err)
 		return fmt.Errorf("clear default addresses: %w", err)
 	}
@@ -336,6 +337,10 @@ func (r *MySQLAddressRepository) insertDefaultAddress(ctx context.Context, execu
 	}
 	return nil
 }
+
+// user_addresses stores whole seconds. MySQL rounds fractional values up,
+// making an immediate edit appear to predate creation. Truncate before binding.
+func addressTime(t time.Time) time.Time { return t.UTC().Truncate(time.Second) }
 
 func (r *MySQLAddressRepository) insertAddress(ctx context.Context, execer sqlExecer, address domain.Address) error {
 	_, err := execer.ExecContext(ctx, `
@@ -372,8 +377,8 @@ func (r *MySQLAddressRepository) insertAddress(ctx context.Context, execer sqlEx
 		address.Status,
 		address.CreatedBy,
 		address.UpdatedBy,
-		address.CreatedAt,
-		address.UpdatedAt,
+		addressTime(address.CreatedAt),
+		addressTime(address.UpdatedAt),
 	)
 	if err != nil {
 		if isDuplicateKey(err) {

@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/example/ecommerce-platform/backend/services/auth-service/internal/domain"
+
 	"github.com/example/ecommerce-platform/backend/services/auth-service/internal/sessionlink"
 )
 
@@ -71,11 +73,12 @@ func (u *AuthUsecase) WithClock(clock Clock) {
 }
 
 type LoginInput struct {
-	Identifier string
-	Password   string
-	TraceID    string
-	Device     SessionDeviceInput
-	Network    SessionNetworkInput
+	VerifiedFactor *VerifyOTPOutput
+	Identifier     string
+	Password       string
+	TraceID        string
+	Device         SessionDeviceInput
+	Network        SessionNetworkInput
 }
 
 type SessionDeviceInput struct {
@@ -106,6 +109,10 @@ type AuthSession struct {
 	SessionID string
 }
 
+func matchesLoginFactor(account VerifyPasswordOutput, factor VerifyOTPOutput) bool {
+	return account.EmailVerified && account.Email != "" && factor.Channel == domain.OTPChannelEmail && factor.Purpose == domain.OTPPurposeLogin && strings.EqualFold(account.Email, factor.Target) && (factor.AccountID == nil || *factor.AccountID == account.AccountID)
+}
+
 func (u *AuthUsecase) Login(ctx context.Context, input LoginInput) (AuthSession, error) {
 	verified, err := u.credentials.VerifyPassword(ctx, VerifyPasswordInput{
 		Identifier: input.Identifier,
@@ -115,7 +122,21 @@ func (u *AuthUsecase) Login(ctx context.Context, input LoginInput) (AuthSession,
 		return AuthSession{}, err
 	}
 
-	tokenPair, err := u.tokens.IssueTokenPairForAccount(ctx, verified.AccountID)
+	var tokenPair TokenPair
+	if factor := input.VerifiedFactor; factor != nil {
+		if !matchesLoginFactor(verified, *factor) {
+			return AuthSession{}, domain.ErrInvalidCredentials
+		}
+		issuer, ok := u.tokens.(interface {
+			IssueVerifiedLogin(context.Context, string) (TokenPair, error)
+		})
+		if !ok {
+			return AuthSession{}, errors.New("verified login unavailable")
+		}
+		tokenPair, err = issuer.IssueVerifiedLogin(ctx, verified.AccountID)
+	} else {
+		tokenPair, err = u.tokens.IssueTokenPairForAccount(ctx, verified.AccountID)
+	}
 	if err != nil {
 		return AuthSession{}, err
 	}
@@ -173,7 +194,7 @@ func (u *AuthUsecase) recordLoginSessionLink(ctx context.Context, accountID stri
 		},
 		Auth: sessionlink.AuthInfo{
 			Method:  sessionlink.AuthMethodPassword,
-			MFAUsed: false,
+			MFAUsed: input.VerifiedFactor != nil,
 		},
 	}
 

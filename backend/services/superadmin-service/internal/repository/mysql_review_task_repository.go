@@ -281,3 +281,26 @@ func isDuplicateKey(err error) bool {
 	var mysqlErr *mysql.MySQLError
 	return errors.As(err, &mysqlErr) && mysqlErr.Number == 1062
 }
+
+// Escalations stay open. A terminal decision only affects the identified open task.
+func (r *MySQLReviewTaskRepository) DecideOrderReview(ctx context.Context, id, actor, decision, reason, note string) (*domain.ReviewTask, error) {
+	if decision != "resolve" && decision != "escalate" {
+		return nil, domain.NewValidationError("invalid review decision")
+	}
+	result, err := r.db.ExecContext(ctx, `UPDATE admin_review_tasks
+ SET metadata=JSON_SET(COALESCE(metadata,JSON_OBJECT()),'$.decision',?,'$.decision_reason',?,'$.decision_note',?,'$.decision_by',?),
+ reviewed_by=IF(?='resolve',?,reviewed_by),reviewed_at=IF(?='resolve',CURRENT_TIMESTAMP,reviewed_at),
+ status=IF(?='resolve','approved','open')
+ WHERE task_id=? AND task_type='order_manual_review' AND resource_type='order' AND status='open'`, decision, reason, note, actor, decision, actor, decision, decision, id)
+	if err != nil {
+		return nil, err
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return nil, err
+	}
+	if count != 1 {
+		return nil, domain.NewValidationError("review already updated")
+	}
+	return r.getByTaskID(ctx, id)
+}

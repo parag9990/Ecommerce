@@ -487,3 +487,44 @@ func (securityPrivacyHasher) HashDeviceFingerprint(value string) string {
 	}
 	return "hash:" + value
 }
+
+func (r *securityRefreshTokenRepository) FindSessionRefreshToken(ctx context.Context, sessionID string) (domain.RefreshToken, error) {
+	for _, row := range r.listBySession(sessionID) {
+		if row.RevokedAt == nil {
+			return row, nil
+		}
+	}
+	return domain.RefreshToken{}, domain.ErrInvalidRefreshToken
+}
+
+type logoutVerifier struct{}
+
+func (logoutVerifier) VerifyAccessToken(raw string) (domain.TokenClaims, error) {
+	if raw != "current" {
+		return domain.TokenClaims{}, domain.ErrInvalidAccessToken
+	}
+	return domain.TokenClaims{UserID: "user_123", SessionID: "sess_123"}, nil
+}
+
+func TestBearerLogoutOnlyRevokesCurrentSession(t *testing.T) {
+	ctx := context.Background()
+	repo := newSecurityRefreshTokenRepository()
+	uc := newSecurityTokenUsecase(t, repo, nil, time.Now().UTC(), time.Hour, slog.Default())
+	uc.verifier = logoutVerifier{}
+	for _, id := range []string{"sess_123", "sess_other"} {
+		if _, err := uc.IssueTokenPair(ctx, IssueTokenPairInput{AccountID: "auth_123", UserID: "user_123", SessionID: id, Roles: []string{"buyer"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, input := range []LogoutInput{{AccessToken: "invalid"}, {AccessToken: "current", AllDevices: true}} {
+		if err := uc.Logout(ctx, input); err == nil {
+			t.Fatal("unexpected logout authorization")
+		}
+	}
+	if err := uc.Logout(ctx, LogoutInput{AccessToken: "current"}); err != nil {
+		t.Fatal(err)
+	}
+	if repo.listBySession("sess_123")[0].RevokedAt == nil || repo.listBySession("sess_other")[0].RevokedAt != nil {
+		t.Fatal("wrong sessions revoked")
+	}
+}

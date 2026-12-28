@@ -11,6 +11,7 @@ import (
 )
 
 type AccessClaims struct {
+	MFA       bool     `json:"mfa_verified,omitempty"`
 	Subject   string   `json:"sub"`
 	SessionID string   `json:"sid"`
 	Roles     []string `json:"roles"`

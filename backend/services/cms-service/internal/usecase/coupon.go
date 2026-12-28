@@ -17,6 +17,7 @@ const (
 )
 
 type CouponRepository interface {
+	RestoreCoupon(context.Context, string, string) error
 	CreateCoupon(ctx context.Context, coupon domain.Coupon, rules []domain.CouponRule) (domain.Coupon, error)
 	UpdateCoupon(ctx context.Context, coupon domain.Coupon, rules []domain.CouponRule) (domain.Coupon, error)
 	UpdateCouponStatus(ctx context.Context, couponID string, status domain.CouponStatus, updatedAt time.Time) (domain.Coupon, error)
@@ -395,6 +396,16 @@ func (uc *CouponUsecase) ValidateCoupon(ctx context.Context, input ValidateCoupo
 			return domain.InvalidCouponResult(input.Currency, "", domain.CouponInvalidReasonNotFound), nil
 		}
 		return domain.CouponValidationResult{}, err
+	}
+	// A resumed checkout must not fail its own usage limit after redemption.
+	if input.OrderID != "" {
+		existing, lookupErr := uc.repo.GetRedemption(ctx, coupon.CouponID, input.OrderID)
+		if lookupErr == nil && existing.UserID == input.UserID && existing.Discount.Currency == input.Currency {
+			return domain.CouponValidationResult{Valid: true, CouponID: coupon.CouponID, Discount: existing.Discount}, nil
+		}
+		if lookupErr != nil && !errors.Is(lookupErr, domain.ErrCouponRedemptionNotFound) {
+			return domain.CouponValidationResult{}, lookupErr
+		}
 	}
 	rules, err := uc.repo.ListCouponRules(ctx, coupon.CouponID)
 	if err != nil {
@@ -939,4 +950,8 @@ func (i RecordCouponRedemptionInput) normalized() RecordCouponRedemptionInput {
 	i.Currency = domain.NormalizeCurrency(i.Currency)
 	i.RequestID = strings.TrimSpace(i.RequestID)
 	return i
+}
+
+func (uc *CouponUsecase) RestoreCoupon(ctx context.Context, orderID, userID string) error {
+	return uc.repo.RestoreCoupon(ctx, orderID, userID)
 }

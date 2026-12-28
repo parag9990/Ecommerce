@@ -73,9 +73,11 @@ type otpChallengeResponse struct {
 }
 
 type loginRequest struct {
-	Identifier string        `json:"identifier"`
-	Password   string        `json:"password"`
-	Device     deviceRequest `json:"device,omitempty"`
+	ChallengeID string        `json:"challenge_id,omitempty"`
+	OTP         string        `json:"otp,omitempty"`
+	Identifier  string        `json:"identifier"`
+	Password    string        `json:"password"`
+	Device      deviceRequest `json:"device,omitempty"`
 }
 
 type deviceRequest struct {
