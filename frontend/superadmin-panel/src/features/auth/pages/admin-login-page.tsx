@@ -51,6 +51,8 @@ function toAdminSession(response: LoginResponse): AdminSession {
 
 export function AdminLoginPage() {
   const [identifier, setIdentifier] = useState("");
+  const [challenge, setChallenge] = useState("");
+  const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -88,6 +90,7 @@ export function AdminLoginPage() {
         body: JSON.stringify({
           identifier: identifier.trim(),
           password,
+          ...(challenge ? {challenge_id: challenge, otp} : {}),
           device: {
             user_agent: window.navigator.userAgent,
             channel: "superadmin-panel"
@@ -120,7 +123,7 @@ export function AdminLoginPage() {
             <span className="text-sm font-medium text-slate-700">Email or phone</span>
             <input
               value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
+              onChange={(event) => { setIdentifier(event.target.value); setChallenge(""); setOtp(""); }}
               autoComplete="username"
               className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
               placeholder="admin@example.com"
@@ -138,6 +141,32 @@ export function AdminLoginPage() {
               placeholder="Minimum 8 characters"
             />
           </label>
+
+          <button type="button" disabled={isSubmitting || !identifier.trim()}
+            className="text-sm font-medium text-blue-700"
+            onClick={async () => {
+              setIsSubmitting(true);
+              setError(null);
+              setOtp("");
+              try {
+                const result = await apiFetch<{challenge_id: string}>("/api/v1/auth/otp/send", {
+                  method: "POST",
+                  body: JSON.stringify({target: identifier.trim(), purpose: "login", channel: "email"})
+                });
+                setChallenge(result.challenge_id);
+              } catch {
+                setError("Unable to send verification code.");
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}>Email a code for sensitive actions</button>
+          {challenge ? (
+            <label className="block text-sm">Verification code
+              <input required inputMode="numeric" autoComplete="one-time-code" name="otp"
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3"
+                value={otp} onChange={(event) => setOtp(event.target.value)} />
+            </label>
+          ) : null}
 
           {error ? (
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

@@ -264,3 +264,10 @@ export async function getReconciliationAlert(
     alert: normalizeReconciliationAlert(response.alert ?? { reconciliation_id: reconciliationId })
   };
 }
+
+export async function requestRefund(paymentId: string, amount: Money, reason: string, key: string) {
+  return apiFetch<Refund>(`/api/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+    method: "POST",
+    body: JSON.stringify({ payment_id: paymentId, amount, reason, idempotency_key: key })
+  });
+}
